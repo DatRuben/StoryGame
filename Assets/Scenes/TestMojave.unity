@@ -1246631,7 +1246631,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SkillLibraryUI
   skillLibrary: {fileID: 11400000, guid: 7920d3ea47dce9341a1a97e7c1ed8d74, type: 2}
   skillListParent: {fileID: 1891649822}
-  skillButtonPrefab: {fileID: 3256423512772703223, guid: 254a07154ed059749aacaadb0e376b7a, type: 3}
+  skillButtonPrefab: {fileID: -7606047857886740377, guid: 254a07154ed059749aacaadb0e376b7a, type: 3}
   skillNameText: {fileID: 0}
   skillDescriptionText: {fileID: 0}
   skillStatsText: {fileID: 0}
