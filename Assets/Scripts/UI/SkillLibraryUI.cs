@@ -13,7 +13,7 @@ public sealed class SkillLibraryUI : MonoBehaviour
     private Transform skillListParent;
 
     [SerializeField]
-    private Button skillButtonPrefab;
+    private SkillButtonUI skillButtonPrefab;
 
     [Header("Selected Skill Details")]
     [SerializeField]
@@ -28,7 +28,7 @@ public sealed class SkillLibraryUI : MonoBehaviour
     [SerializeField]
     private Image skillIconImage;
 
-    private readonly List<Button> spawnedButtons = new();
+    private readonly List<SkillButtonUI> spawnedButtons = new();
 
     private PlayerCharacterProfile characterProfile;
     private CombatSkillDefinition selectedSkill;
@@ -94,24 +94,13 @@ public sealed class SkillLibraryUI : MonoBehaviour
             if (skill == selectedSkill)
                 selectedSkillExists = true;
 
-            Button button = Instantiate(skillButtonPrefab, skillListParent);
-            TMP_Text label = button.GetComponentInChildren<TMP_Text>(true);
+            bool? learned = characterProfile?.ProfileData?.HasLearnedCombatSkill(skill.Id);
 
-            if (label != null)
-            {
-                label.text = skill.name;
-
-                if (characterProfile?.ProfileData != null)
-                {
-                    bool learned = characterProfile.ProfileData.HasLearnedCombatSkill(skill.Id);
-                    label.text += learned ? " (Learned)" : " (Locked)";
-                }
-            }
+            SkillButtonUI button = Instantiate(skillButtonPrefab, skillListParent);
+            button.Bind(skill, learned);
 
             CombatSkillDefinition capturedSkill = skill;
-
-            button.onClick.RemoveAllListeners();
-            button.onClick.AddListener(() => SelectSkill(capturedSkill));
+            button.Button.onClick.AddListener(() => SelectSkill(capturedSkill));
 
             spawnedButtons.Add(button);
         }
@@ -123,6 +112,12 @@ public sealed class SkillLibraryUI : MonoBehaviour
         CombatSkillDefinition skill)
     {
         selectedSkill = skill;
+
+        foreach (SkillButtonUI button in spawnedButtons)
+        {
+            if (button != null)
+                button.SetSelected(button.Skill == selectedSkill);
+        }
 
         if (skillNameText != null)
         {
@@ -177,7 +172,7 @@ public sealed class SkillLibraryUI : MonoBehaviour
 
     private void ClearButtons()
     {
-        foreach (Button button in spawnedButtons)
+        foreach (SkillButtonUI button in spawnedButtons)
         {
             if (button == null)
                 continue;

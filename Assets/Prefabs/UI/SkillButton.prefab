@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 1784708609982508944}
   - component: {fileID: 9112746796428370545}
   - component: {fileID: 3256423512772703223}
+  - component: {fileID: -7606047857886740377}
   m_Layer: 5
   m_Name: SkillButton
   m_TagString: Untagged
@@ -122,6 +123,22 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &-7606047857886740377
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 71901603070675986}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 07a92265f4a88394cb6f6a8ceebaada4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SkillButtonUI
+  button: {fileID: 3256423512772703223}
+  skillNameText: {fileID: 8622538326315252667}
+  skillIconImage: {fileID: 3363661842955962846}
+  selectedIndicator: {fileID: 0}
 --- !u!1 &3811126322325444981
 GameObject:
   m_ObjectHideFlags: 0
@@ -214,7 +231,7 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 44.75
+  m_fontSize: 18
   m_fontSizeBase: 24
   m_fontWeight: 400
   m_enableAutoSizing: 1
