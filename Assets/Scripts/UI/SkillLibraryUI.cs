@@ -2,9 +2,21 @@ using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using System;
 
 public sealed class SkillLibraryUI : MonoBehaviour
 {
+    [Header("Filtering")]
+    [SerializeField] private TMP_InputField searchInput;
+    [SerializeField] private TMP_Dropdown filterDropdown;
+
+    private enum SkillFilter
+    {
+        All,
+        Learned,
+        Locked
+    }
+
     [Header("Data")]
     [SerializeField]
     private SkillDefinitionLibrary skillLibrary;
@@ -57,6 +69,17 @@ public sealed class SkillLibraryUI : MonoBehaviour
         RefreshIfOpen();
     }
 
+    private void Awake()
+    {
+        if (filterDropdown == null)
+            return;
+
+        filterDropdown.ClearOptions();
+        filterDropdown.AddOptions(new List<string>(Enum.GetNames(typeof(SkillFilter))));
+        filterDropdown.SetValueWithoutNotify((int)SkillFilter.All);
+        filterDropdown.RefreshShownValue();
+    }
+
     private void RefreshIfOpen()
     {
         if (!isActiveAndEnabled)
@@ -73,7 +96,61 @@ public sealed class SkillLibraryUI : MonoBehaviour
 
     private void OnEnable()
     {
+        if (searchInput != null)
+            searchInput.onValueChanged.AddListener(HandleSearchChanged);
+
+        if (filterDropdown != null)
+            filterDropdown.onValueChanged.AddListener(HandleFilterChanged);
+
         RefreshIfOpen();
+    }
+
+    private void OnDisable()
+    {
+        if (searchInput != null)
+            searchInput.onValueChanged.RemoveListener(HandleSearchChanged);
+
+        if (filterDropdown != null)
+            filterDropdown.onValueChanged.RemoveListener(HandleFilterChanged);
+    }
+
+    private void HandleSearchChanged(string value)
+    {
+        RefreshIfOpen();
+    }
+
+    private void HandleFilterChanged(int value)
+    {
+        RefreshIfOpen();
+    }
+
+    private bool? GetLearnedStatus(CombatSkillDefinition skill)
+    {
+        return characterProfile?.ProfileData?.HasLearnedCombatSkill(skill.Id);
+    }
+
+    private bool MatchesFilters(CombatSkillDefinition skill)
+    {
+        string search = searchInput != null ? searchInput.text.Trim() : "";
+
+        if (!string.IsNullOrEmpty(search) &&
+            skill.name.IndexOf(search, StringComparison.OrdinalIgnoreCase) < 0)
+        {
+            return false;
+        }
+
+        SkillFilter filter = filterDropdown != null
+            ? (SkillFilter)filterDropdown.value
+            : SkillFilter.All;
+
+        bool? learned = GetLearnedStatus(skill);
+
+        return filter switch
+        {
+            SkillFilter.Learned => learned == true,
+            SkillFilter.Locked => learned == false,
+            _ => true
+        };
     }
 
     private void Rebuild()
@@ -85,7 +162,7 @@ public sealed class SkillLibraryUI : MonoBehaviour
 
         foreach (CombatSkillDefinition skill in skillLibrary.SkillDefinitions)
         {
-            if (skill == null)
+            if (skill == null || !MatchesFilters(skill))
                 continue;
 
             if (firstSkill == null)
@@ -94,10 +171,8 @@ public sealed class SkillLibraryUI : MonoBehaviour
             if (skill == selectedSkill)
                 selectedSkillExists = true;
 
-            bool? learned = characterProfile?.ProfileData?.HasLearnedCombatSkill(skill.Id);
-
             SkillButtonUI button = Instantiate(skillButtonPrefab, skillListParent);
-            button.Bind(skill, learned);
+            button.Bind(skill, GetLearnedStatus(skill));
 
             CombatSkillDefinition capturedSkill = skill;
             button.Button.onClick.AddListener(() => SelectSkill(capturedSkill));

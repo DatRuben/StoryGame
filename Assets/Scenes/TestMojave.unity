@@ -1246629,6 +1246629,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7741ce4cc07d2714495aa6adf099233b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SkillLibraryUI
+  searchInput: {fileID: 1696177463}
+  filterDropdown: {fileID: 1404043055}
   skillLibrary: {fileID: 11400000, guid: 7920d3ea47dce9341a1a97e7c1ed8d74, type: 2}
   skillListParent: {fileID: 1891649822}
   skillButtonPrefab: {fileID: -7606047857886740377, guid: 254a07154ed059749aacaadb0e376b7a, type: 3}
