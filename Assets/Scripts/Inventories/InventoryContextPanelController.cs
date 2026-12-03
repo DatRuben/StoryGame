@@ -1,5 +1,6 @@
 using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 
 public sealed class InventoryContextPanelController :
     MonoBehaviour
@@ -7,6 +8,18 @@ public sealed class InventoryContextPanelController :
     [Header("Panels")]
     [SerializeField]
     private GameObject defaultPanel;
+
+    [SerializeField]
+    private GameObject skillLibraryPanel;
+
+    [SerializeField]
+    private GameObject navigationButtons;
+
+    [SerializeField]
+    private Button characterStatsButton;
+
+    [SerializeField]
+    private Button skillLibraryButton;
 
     [SerializeField]
     private GameObject storagePanel;
@@ -24,10 +37,35 @@ public sealed class InventoryContextPanelController :
 
     [SerializeField]
     private bool hideTitleWhenNoStorageOpen = true;
+    private enum ContextTab
+    {
+        CharacterStats,
+        Skills
+    }
+
+    private ContextTab selectedTab = ContextTab.CharacterStats;
+    private bool showingStorage;
 
     private void Awake()
     {
         ResolveReferences();
+    }
+    private void OnEnable()
+    {
+        if (characterStatsButton != null)
+            characterStatsButton.onClick.AddListener(ShowCharacterStats);
+
+        if (skillLibraryButton != null)
+            skillLibraryButton.onClick.AddListener(ShowSkillLibrary);
+    }
+
+    private void OnDisable()
+    {
+        if (characterStatsButton != null)
+            characterStatsButton.onClick.RemoveListener(ShowCharacterStats);
+
+        if (skillLibraryButton != null)
+            skillLibraryButton.onClick.RemoveListener(ShowSkillLibrary);
     }
 
     private void Start()
@@ -40,25 +78,36 @@ public sealed class InventoryContextPanelController :
         ResolveReferences();
     }
 
-    public void ShowDefaultPanel()
+
+    public void ShowCharacterStats()
     {
-        if (defaultPanel != null)
-            defaultPanel.SetActive(true);
+        if (showingStorage)
+            return;
 
-        if (storagePanel != null)
-            storagePanel.SetActive(false);
-
-        if (storageInventoryGridUI != null)
-        {
-            storageInventoryGridUI
-                .BindContainer(null);
-        }
-
-        UpdateStorageTitle(null);
+        selectedTab = ContextTab.CharacterStats;
+        RefreshPanels();
     }
 
-    public void ShowStorageContainer(
-        InventoryContainer storageContainer)
+    public void ShowSkillLibrary()
+    {
+        if (showingStorage)
+            return;
+
+        selectedTab = ContextTab.Skills;
+        RefreshPanels();
+    }
+
+    public void ShowDefaultPanel()
+    {
+        showingStorage = false;
+
+        if (storageInventoryGridUI != null)
+            storageInventoryGridUI.BindContainer(null);
+
+        UpdateStorageTitle(null);
+        RefreshPanels();
+    }
+    public void ShowStorageContainer(InventoryContainer storageContainer)
     {
         if (storageContainer == null)
         {
@@ -66,28 +115,33 @@ public sealed class InventoryContextPanelController :
             return;
         }
 
-        if (defaultPanel != null)
-            defaultPanel.SetActive(false);
-
-        if (storagePanel != null)
-            storagePanel.SetActive(true);
+        showingStorage = true;
 
         if (storageInventoryGridUI != null)
-        {
-            storageInventoryGridUI
-                .BindContainer(
-                    storageContainer
-                );
-        }
+            storageInventoryGridUI.BindContainer(storageContainer);
 
-        UpdateStorageTitle(
-            storageContainer
-        );
+        UpdateStorageTitle(storageContainer);
+        RefreshPanels();
     }
 
     public void HideStorageContainer()
     {
         ShowDefaultPanel();
+    }
+
+    private void RefreshPanels()
+    {
+        if (navigationButtons != null)
+            navigationButtons.SetActive(!showingStorage);
+
+        if (defaultPanel != null)
+            defaultPanel.SetActive(!showingStorage && selectedTab == ContextTab.CharacterStats);
+
+        if (skillLibraryPanel != null)
+            skillLibraryPanel.SetActive(!showingStorage && selectedTab == ContextTab.Skills);
+
+        if (storagePanel != null)
+            storagePanel.SetActive(showingStorage);
     }
 
     private void ResolveReferences()
