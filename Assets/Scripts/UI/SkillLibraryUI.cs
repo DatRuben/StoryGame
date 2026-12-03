@@ -9,12 +9,22 @@ public sealed class SkillLibraryUI : MonoBehaviour
     [Header("Filtering")]
     [SerializeField] private TMP_InputField searchInput;
     [SerializeField] private TMP_Dropdown filterDropdown;
+    [SerializeField] private TMP_Dropdown sortDropdown;
 
     private enum SkillFilter
     {
         All,
         Learned,
         Locked
+    }
+
+    private enum SkillSort
+    {
+        NameAscending,
+        NameDescending,
+        AetherCost,
+        CastTime,
+        Cooldown
     }
 
     [Header("Data")]
@@ -71,13 +81,39 @@ public sealed class SkillLibraryUI : MonoBehaviour
 
     private void Awake()
     {
-        if (filterDropdown == null)
-            return;
+        if (filterDropdown != null)
+        {
+            filterDropdown.ClearOptions();
+            filterDropdown.AddOptions(new List<string>(Enum.GetNames(typeof(SkillFilter))));
+            filterDropdown.SetValueWithoutNotify((int)SkillFilter.All);
+            filterDropdown.RefreshShownValue();
+        }
 
-        filterDropdown.ClearOptions();
-        filterDropdown.AddOptions(new List<string>(Enum.GetNames(typeof(SkillFilter))));
-        filterDropdown.SetValueWithoutNotify((int)SkillFilter.All);
-        filterDropdown.RefreshShownValue();
+        if (sortDropdown != null)
+        {
+            List<string> options = new();
+
+            foreach (SkillSort sort in Enum.GetValues(typeof(SkillSort)))
+                options.Add(GetSortLabel(sort));
+
+            sortDropdown.ClearOptions();
+            sortDropdown.AddOptions(options);
+            sortDropdown.SetValueWithoutNotify((int)SkillSort.NameAscending);
+            sortDropdown.RefreshShownValue();
+        }
+    }
+
+    private string GetSortLabel(SkillSort sort)
+    {
+        return sort switch
+        {
+            SkillSort.NameAscending => "Name: A-Z",
+            SkillSort.NameDescending => "Name: Z-A",
+            SkillSort.AetherCost => "Aether Cost",
+            SkillSort.CastTime => "Cast Time",
+            SkillSort.Cooldown => "Cooldown",
+            _ => sort.ToString()
+        };
     }
 
     private void RefreshIfOpen()
@@ -102,6 +138,9 @@ public sealed class SkillLibraryUI : MonoBehaviour
         if (filterDropdown != null)
             filterDropdown.onValueChanged.AddListener(HandleFilterChanged);
 
+        if (sortDropdown != null)
+            sortDropdown.onValueChanged.AddListener(HandleSortChanged);
+
         RefreshIfOpen();
     }
 
@@ -112,6 +151,48 @@ public sealed class SkillLibraryUI : MonoBehaviour
 
         if (filterDropdown != null)
             filterDropdown.onValueChanged.RemoveListener(HandleFilterChanged);
+
+        if (sortDropdown != null)
+            sortDropdown.onValueChanged.RemoveListener(HandleSortChanged);
+    }
+
+    private List<CombatSkillDefinition> GetVisibleSkills()
+    {
+        List<CombatSkillDefinition> skills = new();
+
+        foreach (CombatSkillDefinition skill in skillLibrary.SkillDefinitions)
+        {
+            if (skill != null && MatchesFilters(skill))
+                skills.Add(skill);
+        }
+
+        SkillSort sort = sortDropdown != null ? (SkillSort)sortDropdown.value : SkillSort.NameAscending;
+
+        skills.Sort((a, b) => CompareSkills(a, b, sort));
+
+        return skills;
+    }
+
+    private int CompareSkills(CombatSkillDefinition a, CombatSkillDefinition b, SkillSort sort)
+    {
+        int comparison = sort switch
+        {
+            SkillSort.NameDescending => StringComparer.OrdinalIgnoreCase.Compare(b.name, a.name),
+            SkillSort.AetherCost => a.aetherCost.CompareTo(b.aetherCost),
+            SkillSort.CastTime => a.castTime.CompareTo(b.castTime),
+            SkillSort.Cooldown => a.cooldown.CompareTo(b.cooldown),
+            _ => StringComparer.OrdinalIgnoreCase.Compare(a.name, b.name)
+        };
+
+        if (comparison != 0)
+            return comparison;
+
+        return StringComparer.OrdinalIgnoreCase.Compare(a.name, b.name);
+    }
+
+    private void HandleSortChanged(int value)
+    {
+        RefreshIfOpen();
     }
 
     private void HandleSearchChanged(string value)
@@ -157,30 +238,18 @@ public sealed class SkillLibraryUI : MonoBehaviour
     {
         ClearButtons();
 
-        CombatSkillDefinition firstSkill = null;
-        bool selectedSkillExists = false;
+        List<CombatSkillDefinition> visibleSkills = GetVisibleSkills();
 
-        foreach (CombatSkillDefinition skill in skillLibrary.SkillDefinitions)
+        foreach (CombatSkillDefinition skill in visibleSkills)
         {
-            if (skill == null || !MatchesFilters(skill))
-                continue;
-
-            if (firstSkill == null)
-                firstSkill = skill;
-
-            if (skill == selectedSkill)
-                selectedSkillExists = true;
-
             SkillButtonUI button = Instantiate(skillButtonPrefab, skillListParent);
             button.Bind(skill, GetLearnedStatus(skill));
-
-            CombatSkillDefinition capturedSkill = skill;
-            button.Button.onClick.AddListener(() => SelectSkill(capturedSkill));
+            button.Button.onClick.AddListener(() => SelectSkill(skill));
 
             spawnedButtons.Add(button);
         }
 
-        SelectSkill(selectedSkillExists ? selectedSkill : firstSkill);
+        SelectSkill(visibleSkills.Contains(selectedSkill) ? selectedSkill : visibleSkills.Count > 0 ? visibleSkills[0] : null);
     }
 
     private void SelectSkill(
