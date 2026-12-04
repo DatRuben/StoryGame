@@ -252,8 +252,7 @@ public sealed class SkillLibraryUI : MonoBehaviour
         SelectSkill(visibleSkills.Contains(selectedSkill) ? selectedSkill : visibleSkills.Count > 0 ? visibleSkills[0] : null);
     }
 
-    private void SelectSkill(
-        CombatSkillDefinition skill)
+    private void SelectSkill(CombatSkillDefinition skill)
     {
         selectedSkill = skill;
 
@@ -264,54 +263,34 @@ public sealed class SkillLibraryUI : MonoBehaviour
         }
 
         if (skillNameText != null)
-        {
-            skillNameText.text =
-                skill != null
-                    ? skill.name
-                    : "No Skills";
-        }
+            skillNameText.text = skill != null ? skill.name : "No Skills";
 
         if (skillDescriptionText != null)
-        {
-            skillDescriptionText.text =
-                skill != null
-                    ? skill.description
-                    : "";
-        }
+            skillDescriptionText.text = skill != null ? skill.description : "";
 
         if (skillStatsText != null)
-        {
-            if (skill == null)
-            {
-                skillStatsText.text = "";
-            }
-            else
-            {
-                string status = "No Character";
-
-                if (characterProfile?.ProfileData != null)
-                {
-                    status = characterProfile.ProfileData.HasLearnedCombatSkill(skill.Id)
-                        ? "Learned"
-                        : "Locked";
-                }
-
-                skillStatsText.text =
-                    $"Status: {status}\n" +
-                    $"Aether: {skill.aetherCost:0.#}\n" +
-                    $"Cast Time: {skill.castTime:0.#}s\n" +
-                    $"Cooldown: {skill.cooldown:0.#}s";
-            }
-        }
+            skillStatsText.text = skill != null ? GetSkillStatsText(skill) : "";
 
         if (skillIconImage != null)
         {
-            skillIconImage.sprite =
-                skill != null ? skill.icon : null;
-
-            skillIconImage.enabled =
-                skill != null && skill.icon != null;
+            skillIconImage.sprite = skill != null ? skill.icon : null;
+            skillIconImage.enabled = skill != null && skill.icon != null;
         }
+    }
+
+    private string GetSkillStatsText(CombatSkillDefinition skill)
+    {
+        string status = GetLearnedStatus(skill) switch
+        {
+            true => "Learned",
+            false => "Locked",
+            null => "No Character"
+        };
+
+        return $"Status: {status}\n" +
+               $"Aether: {skill.aetherCost:0.#}\n" +
+               $"Cast Time: {skill.castTime:0.#}s\n" +
+               $"Cooldown: {skill.cooldown:0.#}s";
     }
 
     private void ClearButtons()
