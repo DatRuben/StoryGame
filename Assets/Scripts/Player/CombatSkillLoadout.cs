@@ -153,6 +153,51 @@ public sealed class CombatSkillLoadout : MonoBehaviour
         return true;
     }
 
+#if UNITY_EDITOR
+    [ContextMenu("Grant and Assign Test Skills")]
+    private void GrantAndAssignTestSkills()
+    {
+        if (!Application.isPlaying)
+            return;
+
+        PlayerCharacterProfile characterProfile = GetComponent<PlayerCharacterProfile>();
+
+        if (boundProfile == null || characterProfile == null || characterProfile.ProfileData != boundProfile)
+        {
+            Debug.LogWarning("No character profile is bound.", this);
+            return;
+        }
+
+        if (skillDefinitionLibrary == null || skillSlots == null)
+        {
+            Debug.LogWarning("Test skills are not configured.", this);
+            return;
+        }
+
+        for (int i = 0; i < Mathf.Min(skillSlots.Length, UnlockedSlotCount); i++)
+        {
+            CombatSkillDefinition skill = skillSlots[i];
+
+            if (skill == null)
+                continue;
+
+            if (!characterProfile.TryGrantCombatSkill(skill, skillDefinitionLibrary, out string grantError))
+            {
+                Debug.LogWarning(grantError, this);
+                return;
+            }
+
+            if (!TryAssignSkill(0, i, skill, out string assignmentError))
+            {
+                Debug.LogWarning(assignmentError, this);
+                return;
+            }
+        }
+
+        Debug.Log("Test skills granted and assigned.", this);
+    }
+#endif
+
     private void OnValidate()
     {
         if (skillSlots != null && skillSlots.Length == StartingUnlockedSlots)

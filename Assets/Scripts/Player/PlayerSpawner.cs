@@ -242,6 +242,11 @@ public class PlayerSpawner : MonoBehaviour
             backgroundDefinition,
             traitDefinitions
         );
+
+        CombatSkillLoadout combatSkillLoadout = player.GetComponent<CombatSkillLoadout>();
+
+        if (combatSkillLoadout != null)
+            combatSkillLoadout.BindProfile(playerCharacterProfile.ProfileData);
     }
 
     private bool TryGetProfileToSpawn(
