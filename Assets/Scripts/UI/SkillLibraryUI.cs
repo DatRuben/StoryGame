@@ -50,6 +50,9 @@ public sealed class SkillLibraryUI : MonoBehaviour
     [SerializeField]
     private Image skillIconImage;
 
+    [Header("Developer Tools")]
+    [SerializeField] private Button devLearnSkillButton;
+
     private readonly List<SkillButtonUI> spawnedButtons = new();
 
     private PlayerCharacterProfile characterProfile;
@@ -81,6 +84,15 @@ public sealed class SkillLibraryUI : MonoBehaviour
 
     private void Awake()
     {
+        if (devLearnSkillButton != null)
+        {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            devLearnSkillButton.gameObject.SetActive(true);
+#else
+    devLearnSkillButton.gameObject.SetActive(false);
+#endif
+        }
+
         if (filterDropdown != null)
         {
             filterDropdown.ClearOptions();
@@ -141,6 +153,9 @@ public sealed class SkillLibraryUI : MonoBehaviour
         if (sortDropdown != null)
             sortDropdown.onValueChanged.AddListener(HandleSortChanged);
 
+        if (devLearnSkillButton != null)
+            devLearnSkillButton.onClick.AddListener(HandleDevLearnSkill);
+
         RefreshIfOpen();
     }
 
@@ -154,6 +169,35 @@ public sealed class SkillLibraryUI : MonoBehaviour
 
         if (sortDropdown != null)
             sortDropdown.onValueChanged.RemoveListener(HandleSortChanged);
+
+        if (devLearnSkillButton != null)
+            devLearnSkillButton.onClick.RemoveListener(HandleDevLearnSkill);
+    }
+
+    private bool CanDevLearnSelectedSkill()
+    {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        return selectedSkill != null && skillLibrary != null && GetLearnedStatus(selectedSkill) == false;
+#else
+    return false;
+#endif
+    }
+
+    private void HandleDevLearnSkill()
+    {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        if (!CanDevLearnSelectedSkill())
+            return;
+
+        if (!characterProfile.TryGrantCombatSkill(selectedSkill, skillLibrary, out string error))
+            Debug.LogWarning(error, this);
+#endif
+    }
+
+    private void RefreshDevLearnButton()
+    {
+        if (devLearnSkillButton != null)
+            devLearnSkillButton.interactable = CanDevLearnSelectedSkill();
     }
 
     private List<CombatSkillDefinition> GetVisibleSkills()
@@ -276,6 +320,8 @@ public sealed class SkillLibraryUI : MonoBehaviour
             skillIconImage.sprite = skill != null ? skill.icon : null;
             skillIconImage.enabled = skill != null && skill.icon != null;
         }
+
+        RefreshDevLearnButton();
     }
 
     private string GetSkillStatsText(CombatSkillDefinition skill)
