@@ -67,6 +67,8 @@ public sealed class CharacterRuntimeBinder :
     [SerializeField]
     private PauseMenuController pauseMenuController;
 
+    [SerializeField] private SkillBarUI skillBarUI;
+
     [Header("Runtime Camera")]
     [SerializeField]
     private CinemachineCamera cinemachineCamera;
@@ -189,8 +191,13 @@ public sealed class CharacterRuntimeBinder :
                 ? characterProfile.StatusEffects
                 : player.GetComponent<StatusEffects>();
 
+        CombatSkillLoadout combatSkillLoadout = player.GetComponent<CombatSkillLoadout>();
+
         if (skillLibraryUI != null)
-            skillLibraryUI.BindPlayer(characterProfile, player.GetComponent<CombatSkillLoadout>());
+            skillLibraryUI.BindPlayer(characterProfile, combatSkillLoadout);
+
+        if (skillBarUI != null)
+            skillBarUI.BindPlayer(combatSkillLoadout);
 
         PlayerStorageContainerInteract
             storageInteract =
