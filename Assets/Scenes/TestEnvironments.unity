@@ -1556753,7 +1556753,7 @@ MonoBehaviour:
   itemHandlingProgressUI: {fileID: 1084111081}
   speedText: {fileID: 1697020465}
   pauseMenuController: {fileID: 1890108866}
-  skillBarUI: {fileID: 0}
+  skillBarUI: {fileID: 1643368376}
   cinemachineCamera: {fileID: 319997101}
   cameraCollision: {fileID: 245236043}
   cameraTargetOverride: {fileID: 0}
