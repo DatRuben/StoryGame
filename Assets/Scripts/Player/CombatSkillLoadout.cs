@@ -5,15 +5,14 @@ public sealed class CombatSkillLoadout : MonoBehaviour
 {
     public const int StartingUnlockedSlots = 4;
 
-    [SerializeField]
-    private CombatSkillDefinition[] skillSlots = new CombatSkillDefinition[StartingUnlockedSlots];
-
     [Header("Skill Definitions")]
     [SerializeField]
     private SkillDefinitionLibrary skillDefinitionLibrary;
 
     private CharacterProfileData boundProfile;
     private int activeLoadoutIndex;
+
+    public int LoadoutCount => boundProfile?.combatSkillLoadouts?.Length ?? 0;
 
     public int ActiveLoadoutIndex => activeLoadoutIndex;
     public int UnlockedSlotCount => StartingUnlockedSlots;
@@ -31,23 +30,21 @@ public sealed class CombatSkillLoadout : MonoBehaviour
 
     public CombatSkillDefinition GetSkill(int slotIndex)
     {
+        return GetSkill(activeLoadoutIndex, slotIndex);
+    }
+
+    public CombatSkillDefinition GetSkill(int loadoutIndex, int slotIndex)
+    {
+        if (boundProfile == null || skillDefinitionLibrary == null)
+            return null;
+
+        if (loadoutIndex < 0 || loadoutIndex >= LoadoutCount)
+            return null;
+
         if (slotIndex < 0 || slotIndex >= UnlockedSlotCount)
             return null;
 
-        if (boundProfile == null)
-            return skillSlots != null && slotIndex < skillSlots.Length
-                ? skillSlots[slotIndex]
-                : null;
-
-        if (skillDefinitionLibrary == null)
-            return null;
-
-        CharacterCombatSkillLoadoutData[] loadouts = boundProfile.combatSkillLoadouts;
-
-        if (loadouts == null || activeLoadoutIndex >= loadouts.Length)
-            return null;
-
-        CharacterCombatSkillLoadoutData loadout = loadouts[activeLoadoutIndex];
+        CharacterCombatSkillLoadoutData loadout = boundProfile.combatSkillLoadouts[loadoutIndex];
 
         if (loadout?.skillIds == null || slotIndex >= loadout.skillIds.Length)
             return null;
@@ -57,11 +54,8 @@ public sealed class CombatSkillLoadout : MonoBehaviour
         if (!boundProfile.HasLearnedCombatSkill(skillId))
             return null;
 
-        return skillDefinitionLibrary.TryGetSkill(skillId, out CombatSkillDefinition skill)
-            ? skill
-            : null;
+        return skillDefinitionLibrary.TryGetSkill(skillId, out CombatSkillDefinition skill) ? skill : null;
     }
-
 
     public bool TryAssignSkill(int loadoutIndex, int slotIndex, CombatSkillDefinition skill, out string error)
     {

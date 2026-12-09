@@ -190,7 +190,7 @@ public sealed class CharacterRuntimeBinder :
                 : player.GetComponent<StatusEffects>();
 
         if (skillLibraryUI != null)
-            skillLibraryUI.BindPlayer(characterProfile);
+            skillLibraryUI.BindPlayer(characterProfile, player.GetComponent<CombatSkillLoadout>());
 
         PlayerStorageContainerInteract
             storageInteract =
