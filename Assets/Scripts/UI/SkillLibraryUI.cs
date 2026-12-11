@@ -69,9 +69,6 @@ public sealed class SkillLibraryUI : MonoBehaviour
     {
         if (characterProfile != null)
             characterProfile.CombatSkillsChanged -= HandleCombatSkillsChanged;
-
-        if (combatSkillLoadout != null)
-            combatSkillLoadout.Changed -= HandleLoadoutChanged;
     }
 
     public void BindPlayer(PlayerCharacterProfile profile, CombatSkillLoadout loadout, SkillBarUI skillBar, InventoryMenuController inventoryMenu)
