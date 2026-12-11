@@ -296818,10 +296818,6 @@ MonoBehaviour:
   skillStatsText: {fileID: 942645574}
   skillIconImage: {fileID: 6441103}
   devLearnSkillButton: {fileID: 1941476210}
-  loadoutDropdown: {fileID: 0}
-  slotDropdown: {fileID: 0}
-  assignSkillButton: {fileID: 0}
-  clearSlotButton: {fileID: 0}
   assignmentStatusText: {fileID: 0}
 --- !u!114 &384184149
 MonoBehaviour:
@@ -1226515,6 +1226511,7 @@ MonoBehaviour:
   slotParent: {fileID: 1753788572}
   slotPrefab: {fileID: 2816087017060279945, guid: e243003782b20b44aa5e1aec09b196a9, type: 3}
   activeLoadoutText: {fileID: 268849498}
+  slotInteractionGroup: {fileID: 0}
 --- !u!1001 &1643523424
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -1305754,6 +1305751,7 @@ GameObject:
   - component: {fileID: 1753788572}
   - component: {fileID: 1753788574}
   - component: {fileID: 1753788573}
+  - component: {fileID: 1753788575}
   m_Layer: 5
   m_Name: SkillSlots
   m_TagString: Untagged
@@ -1305817,6 +1305815,18 @@ MonoBehaviour:
   m_Spacing: {x: 5, y: 5}
   m_Constraint: 1
   m_ConstraintCount: 9
+--- !u!225 &1753788575
+CanvasGroup:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1753788571}
+  m_Enabled: 1
+  m_Alpha: 1
+  m_Interactable: 1
+  m_BlocksRaycasts: 1
+  m_IgnoreParentGroups: 0
 --- !u!1001 &1753979942
 PrefabInstance:
   m_ObjectHideFlags: 0
