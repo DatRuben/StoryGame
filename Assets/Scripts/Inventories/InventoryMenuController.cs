@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
+using System;
 
 public class InventoryMenuController : MonoBehaviour
 {
@@ -22,6 +23,10 @@ public class InventoryMenuController : MonoBehaviour
     interactionController;
 
     public static bool IsInventoryOpen { get; private set; }
+
+    public bool IsOpen => isOpen;
+
+    public event Action<bool> InventoryOpenChanged;
 
     private void Awake()
     {
@@ -109,6 +114,7 @@ public class InventoryMenuController : MonoBehaviour
             open = false;
         }
 
+        bool changed = isOpen != open;
         isOpen = open;
         IsInventoryOpen = open;
 
@@ -149,6 +155,9 @@ public class InventoryMenuController : MonoBehaviour
                 open
             );
         }
+
+        if (changed)
+            InventoryOpenChanged?.Invoke(isOpen);
     }
 
     public void BindPlayerGameplayState(

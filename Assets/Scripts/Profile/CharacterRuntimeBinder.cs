@@ -194,7 +194,7 @@ public sealed class CharacterRuntimeBinder :
         CombatSkillLoadout combatSkillLoadout = player.GetComponent<CombatSkillLoadout>();
 
         if (skillLibraryUI != null)
-            skillLibraryUI.BindPlayer(characterProfile, combatSkillLoadout);
+            skillLibraryUI.BindPlayer(characterProfile, combatSkillLoadout, skillBarUI, inventoryMenuController);
 
         if (skillBarUI != null)
             skillBarUI.BindPlayer(combatSkillLoadout);

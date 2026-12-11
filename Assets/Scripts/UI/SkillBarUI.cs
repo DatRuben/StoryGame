@@ -1,16 +1,31 @@
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
+using System;
+using UnityEngine.EventSystems;
 
 public sealed class SkillBarUI : MonoBehaviour
 {
     [SerializeField] private Transform slotParent;
     [SerializeField] private SkillSlotUI slotPrefab;
     [SerializeField] private TMP_Text activeLoadoutText;
+    [SerializeField] private CanvasGroup slotInteractionGroup;
 
     private readonly List<SkillSlotUI> slots = new();
 
     private CombatSkillLoadout combatSkillLoadout;
+    public event Action<int, PointerEventData.InputButton> SlotClicked;
+
+    public void SetSlotInteractionEnabled(bool enabled)
+    {
+        if (slotInteractionGroup != null)
+            slotInteractionGroup.blocksRaycasts = enabled;
+    }
+
+    private void HandleSlotClicked(int slotIndex, PointerEventData.InputButton button)
+    {
+        SlotClicked?.Invoke(slotIndex, button);
+    }
 
     public void BindPlayer(CombatSkillLoadout loadout)
     {
@@ -74,6 +89,7 @@ public sealed class SkillBarUI : MonoBehaviour
             SkillSlotUI slot = slots[lastIndex];
             slots.RemoveAt(lastIndex);
 
+            slot.Clicked -= HandleSlotClicked;
             slot.gameObject.SetActive(false);
             Destroy(slot.gameObject);
         }
@@ -81,6 +97,7 @@ public sealed class SkillBarUI : MonoBehaviour
         while (slots.Count < slotCount)
         {
             SkillSlotUI slot = Instantiate(slotPrefab, slotParent);
+            slot.Clicked += HandleSlotClicked;
             slots.Add(slot);
         }
     }

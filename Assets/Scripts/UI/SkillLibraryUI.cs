@@ -3,6 +3,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 using System;
+using UnityEngine.EventSystems;
 
 public sealed class SkillLibraryUI : MonoBehaviour
 {
@@ -54,10 +55,6 @@ public sealed class SkillLibraryUI : MonoBehaviour
     [SerializeField] private Button devLearnSkillButton;
 
     [Header("Skill Assignment")]
-    [SerializeField] private TMP_Dropdown loadoutDropdown;
-    [SerializeField] private TMP_Dropdown slotDropdown;
-    [SerializeField] private Button assignSkillButton;
-    [SerializeField] private Button clearSlotButton;
     [SerializeField] private TMP_Text assignmentStatusText;
 
     private readonly List<SkillButtonUI> spawnedButtons = new();
@@ -65,6 +62,8 @@ public sealed class SkillLibraryUI : MonoBehaviour
     private PlayerCharacterProfile characterProfile;
     private CombatSkillLoadout combatSkillLoadout;
     private CombatSkillDefinition selectedSkill;
+    private SkillBarUI skillBarUI;
+    private InventoryMenuController inventoryMenuController;
 
     private void OnDestroy()
     {
@@ -75,24 +74,68 @@ public sealed class SkillLibraryUI : MonoBehaviour
             combatSkillLoadout.Changed -= HandleLoadoutChanged;
     }
 
-    public void BindPlayer(PlayerCharacterProfile profile, CombatSkillLoadout loadout)
+    public void BindPlayer(PlayerCharacterProfile profile, CombatSkillLoadout loadout, SkillBarUI skillBar, InventoryMenuController inventoryMenu)
     {
         if (characterProfile != null)
             characterProfile.CombatSkillsChanged -= HandleCombatSkillsChanged;
 
-        if (combatSkillLoadout != null)
-            combatSkillLoadout.Changed -= HandleLoadoutChanged;
+        UnsubscribeAssignmentControls();
 
         characterProfile = profile;
         combatSkillLoadout = loadout;
+        skillBarUI = skillBar;
+        inventoryMenuController = inventoryMenu;
 
         if (characterProfile != null)
             characterProfile.CombatSkillsChanged += HandleCombatSkillsChanged;
 
-        if (combatSkillLoadout != null)
-            combatSkillLoadout.Changed += HandleLoadoutChanged;
+        if (isActiveAndEnabled)
+            SubscribeAssignmentControls();
 
         RefreshIfOpen();
+    }
+
+    private void SubscribeAssignmentControls()
+    {
+        if (skillBarUI != null)
+            skillBarUI.SlotClicked += HandleSkillSlotClicked;
+
+        if (inventoryMenuController != null)
+            inventoryMenuController.InventoryOpenChanged += HandleInventoryOpenChanged;
+
+        RefreshSkillBarInteraction();
+    }
+
+    private void UnsubscribeAssignmentControls()
+    {
+        if (skillBarUI != null)
+        {
+            skillBarUI.SlotClicked -= HandleSkillSlotClicked;
+            skillBarUI.SetSlotInteractionEnabled(false);
+        }
+
+        if (inventoryMenuController != null)
+            inventoryMenuController.InventoryOpenChanged -= HandleInventoryOpenChanged;
+    }
+
+    private bool CanEditSkillBar()
+    {
+        return isActiveAndEnabled &&
+               inventoryMenuController != null &&
+               inventoryMenuController.IsOpen &&
+               combatSkillLoadout != null &&
+               combatSkillLoadout.LoadoutCount > 0;
+    }
+
+    private void RefreshSkillBarInteraction()
+    {
+        if (skillBarUI != null)
+            skillBarUI.SetSlotInteractionEnabled(CanEditSkillBar());
+    }
+
+    private void HandleInventoryOpenChanged(bool open)
+    {
+        RefreshSkillBarInteraction();
     }
 
     private void HandleCombatSkillsChanged()
@@ -174,18 +217,7 @@ public sealed class SkillLibraryUI : MonoBehaviour
         if (devLearnSkillButton != null)
             devLearnSkillButton.onClick.AddListener(HandleDevLearnSkill);
 
-        if (loadoutDropdown != null)
-            loadoutDropdown.onValueChanged.AddListener(HandleAssignmentLoadoutChanged);
-
-        if (slotDropdown != null)
-            slotDropdown.onValueChanged.AddListener(HandleAssignmentSlotChanged);
-
-        if (assignSkillButton != null)
-            assignSkillButton.onClick.AddListener(HandleAssignSkill);
-
-        if (clearSlotButton != null)
-            clearSlotButton.onClick.AddListener(HandleClearSlot);
-
+        SubscribeAssignmentControls();
         RefreshIfOpen();
     }
 
@@ -203,125 +235,38 @@ public sealed class SkillLibraryUI : MonoBehaviour
         if (devLearnSkillButton != null)
             devLearnSkillButton.onClick.RemoveListener(HandleDevLearnSkill);
 
-        if (loadoutDropdown != null)
-            loadoutDropdown.onValueChanged.RemoveListener(HandleAssignmentLoadoutChanged);
-
-        if (slotDropdown != null)
-            slotDropdown.onValueChanged.RemoveListener(HandleAssignmentSlotChanged);
-
-        if (assignSkillButton != null)
-            assignSkillButton.onClick.RemoveListener(HandleAssignSkill);
-
-        if (clearSlotButton != null)
-            clearSlotButton.onClick.RemoveListener(HandleClearSlot);
+        UnsubscribeAssignmentControls();
     }
 
-    private void HandleLoadoutChanged()
+    private void HandleSkillSlotClicked(int slotIndex, PointerEventData.InputButton button)
     {
-        if (isActiveAndEnabled)
-            RefreshAssignmentControls();
-    }
-
-    private void HandleAssignmentLoadoutChanged(int value)
-    {
-        SetAssignmentStatus("");
-        RefreshAssignmentControls();
-    }
-
-    private void HandleAssignmentSlotChanged(int value)
-    {
-        SetAssignmentStatus("");
-        RefreshAssignmentButtons();
-    }
-
-    private void RefreshAssignmentControls()
-    {
-        if (loadoutDropdown == null || slotDropdown == null)
+        if (!CanEditSkillBar())
             return;
 
-        int loadoutCount = combatSkillLoadout != null ? combatSkillLoadout.LoadoutCount : 0;
-        int selectedLoadout = Mathf.Clamp(loadoutDropdown.value, 0, Mathf.Max(0, loadoutCount - 1));
+        CombatSkillDefinition skill = null;
 
-        List<string> loadoutOptions = new();
-
-        for (int i = 0; i < loadoutCount; i++)
-            loadoutOptions.Add($"Loadout {i + 1}");
-
-        loadoutDropdown.ClearOptions();
-        loadoutDropdown.AddOptions(loadoutOptions);
-        loadoutDropdown.SetValueWithoutNotify(selectedLoadout);
-        loadoutDropdown.RefreshShownValue();
-        loadoutDropdown.interactable = loadoutCount > 0;
-
-        int slotCount = loadoutCount > 0 ? combatSkillLoadout.UnlockedSlotCount : 0;
-        int selectedSlot = Mathf.Clamp(slotDropdown.value, 0, Mathf.Max(0, slotCount - 1));
-
-        List<string> slotOptions = new();
-
-        for (int i = 0; i < slotCount; i++)
+        if (button == PointerEventData.InputButton.Left)
         {
-            CombatSkillDefinition skill = combatSkillLoadout.GetSkill(selectedLoadout, i);
-            string skillName = skill != null ? skill.name : "Empty";
+            if (selectedSkill == null || GetLearnedStatus(selectedSkill) != true)
+            {
+                SetAssignmentStatus("Select a learned skill first.");
+                return;
+            }
 
-            slotOptions.Add($"Slot {i + 1} - {skillName}");
+            skill = selectedSkill;
+        }
+        else if (button != PointerEventData.InputButton.Right)
+        {
+            return;
         }
 
-        slotDropdown.ClearOptions();
-        slotDropdown.AddOptions(slotOptions);
-        slotDropdown.SetValueWithoutNotify(selectedSlot);
-        slotDropdown.RefreshShownValue();
-        slotDropdown.interactable = slotCount > 0;
-
-        RefreshAssignmentButtons();
-    }
-
-    private bool HasValidAssignmentSlot()
-    {
-        return combatSkillLoadout != null &&
-               loadoutDropdown != null &&
-               slotDropdown != null &&
-               loadoutDropdown.value >= 0 &&
-               loadoutDropdown.value < combatSkillLoadout.LoadoutCount &&
-               slotDropdown.value >= 0 &&
-               slotDropdown.value < combatSkillLoadout.UnlockedSlotCount;
-    }
-
-    private void RefreshAssignmentButtons()
-    {
-        bool validSlot = HasValidAssignmentSlot();
-
-        if (assignSkillButton != null)
-            assignSkillButton.interactable = validSlot && selectedSkill != null && GetLearnedStatus(selectedSkill) == true;
-
-        if (clearSlotButton != null)
-            clearSlotButton.interactable = validSlot;
-    }
-
-    private void HandleAssignSkill()
-    {
-        if (selectedSkill == null || GetLearnedStatus(selectedSkill) != true)
-            return;
-
-        AssignSelectedSlot(selectedSkill);
-    }
-
-    private void HandleClearSlot()
-    {
-        AssignSelectedSlot(null);
-    }
-
-    private void AssignSelectedSlot(CombatSkillDefinition skill)
-    {
-        if (!HasValidAssignmentSlot())
-            return;
-
-        if (!combatSkillLoadout.TryAssignSkill(loadoutDropdown.value, slotDropdown.value, skill, out string error))
+        if (!combatSkillLoadout.TryAssignSkill(combatSkillLoadout.ActiveLoadoutIndex, slotIndex, skill, out string error))
         {
             SetAssignmentStatus(error);
             return;
         }
 
-        SetAssignmentStatus(skill != null ? $"{skill.name} assigned." : "Slot cleared.");
+        SetAssignmentStatus(skill != null ? $"{skill.name} assigned to slot {slotIndex + 1}." : $"Slot {slotIndex + 1} cleared.");
     }
 
     private void SetAssignmentStatus(string message)
@@ -479,8 +424,7 @@ public sealed class SkillLibraryUI : MonoBehaviour
 
         RefreshDevLearnButton();
 
-        SetAssignmentStatus("");
-        RefreshAssignmentControls();
+        SetAssignmentStatus(skill != null && GetLearnedStatus(skill) == true ? "Left-click a slot to assign. Right-click to clear." : "Select a learned skill to assign.");
     }
 
     private string GetSkillStatsText(CombatSkillDefinition skill)
