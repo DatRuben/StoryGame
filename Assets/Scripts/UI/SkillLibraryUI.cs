@@ -4,6 +4,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using System;
 using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
 
 public sealed class SkillLibraryUI : MonoBehaviour
 {
@@ -62,6 +63,7 @@ public sealed class SkillLibraryUI : MonoBehaviour
     private PlayerCharacterProfile characterProfile;
     private CombatSkillLoadout combatSkillLoadout;
     private CombatSkillDefinition selectedSkill;
+    private CombatSkillDefinition pendingAssignmentSkill;
     private SkillBarUI skillBarUI;
     private InventoryMenuController inventoryMenuController;
 
@@ -105,6 +107,8 @@ public sealed class SkillLibraryUI : MonoBehaviour
 
     private void UnsubscribeAssignmentControls()
     {
+        CancelPendingAssignment();
+
         if (skillBarUI != null)
         {
             skillBarUI.SlotClicked -= HandleSkillSlotClicked;
@@ -113,6 +117,13 @@ public sealed class SkillLibraryUI : MonoBehaviour
 
         if (inventoryMenuController != null)
             inventoryMenuController.InventoryOpenChanged -= HandleInventoryOpenChanged;
+    }
+
+    private void RefreshAssignmentStatus()
+    {
+        SetAssignmentStatus(pendingAssignmentSkill != null
+            ? $"Assigning {pendingAssignmentSkill.name}. Right-click outside to cancel."
+            : "Select a learned skill to assign.");
     }
 
     private bool CanEditSkillBar()
@@ -132,6 +143,9 @@ public sealed class SkillLibraryUI : MonoBehaviour
 
     private void HandleInventoryOpenChanged(bool open)
     {
+        if (!open)
+            CancelPendingAssignment();
+
         RefreshSkillBarInteraction();
     }
 
@@ -244,13 +258,13 @@ public sealed class SkillLibraryUI : MonoBehaviour
 
         if (button == PointerEventData.InputButton.Left)
         {
-            if (selectedSkill == null || GetLearnedStatus(selectedSkill) != true)
+            if (pendingAssignmentSkill == null || GetLearnedStatus(pendingAssignmentSkill) != true)
             {
                 SetAssignmentStatus("Select a learned skill first.");
                 return;
             }
 
-            skill = selectedSkill;
+            skill = pendingAssignmentSkill;
         }
         else if (button != PointerEventData.InputButton.Right)
         {
@@ -386,12 +400,58 @@ public sealed class SkillLibraryUI : MonoBehaviour
         {
             SkillButtonUI button = Instantiate(skillButtonPrefab, skillListParent);
             button.Bind(skill, GetLearnedStatus(skill));
-            button.Button.onClick.AddListener(() => SelectSkill(skill));
+            button.Button.onClick.AddListener(() => HandleSkillButtonClicked(skill));
 
             spawnedButtons.Add(button);
         }
 
+        if (pendingAssignmentSkill != null && (!visibleSkills.Contains(pendingAssignmentSkill) || GetLearnedStatus(pendingAssignmentSkill) != true))
+            pendingAssignmentSkill = null;
+
         SelectSkill(visibleSkills.Contains(selectedSkill) ? selectedSkill : visibleSkills.Count > 0 ? visibleSkills[0] : null);
+    }
+
+    private void Update()
+    {
+        if (pendingAssignmentSkill == null || !CanEditSkillBar())
+            return;
+
+        if (Mouse.current == null || !Mouse.current.rightButton.wasPressedThisFrame)
+            return;
+
+        if (!IsPointerOverSkillSlot())
+            CancelPendingAssignment();
+    }
+
+    private bool IsPointerOverSkillSlot()
+    {
+        if (EventSystem.current == null || Mouse.current == null || skillBarUI == null)
+            return false;
+
+        PointerEventData pointerData = new PointerEventData(EventSystem.current);
+        pointerData.position = Mouse.current.position.ReadValue();
+
+        List<RaycastResult> results = new();
+        EventSystem.current.RaycastAll(pointerData, results);
+
+        if (results.Count == 0)
+            return false;
+
+        SkillSlotUI slot = results[0].gameObject.GetComponentInParent<SkillSlotUI>();
+
+        return slot != null && slot.transform.IsChildOf(skillBarUI.transform);
+    }
+
+    private void CancelPendingAssignment()
+    {
+        pendingAssignmentSkill = null;
+        RefreshAssignmentStatus();
+    }
+
+    private void HandleSkillButtonClicked(CombatSkillDefinition skill)
+    {
+        pendingAssignmentSkill = GetLearnedStatus(skill) == true ? skill : null;
+        SelectSkill(skill);
     }
 
     private void SelectSkill(CombatSkillDefinition skill)
