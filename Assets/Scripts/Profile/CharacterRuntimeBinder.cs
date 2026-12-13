@@ -197,7 +197,7 @@ public sealed class CharacterRuntimeBinder :
             skillLibraryUI.BindPlayer(characterProfile, combatSkillLoadout, skillBarUI, inventoryMenuController);
 
         if (skillBarUI != null)
-            skillBarUI.BindPlayer(combatSkillLoadout);
+            skillBarUI.BindPlayer(combatSkillLoadout, player.GetComponent<CombatSkillController>());
 
         PlayerStorageContainerInteract
             storageInteract =

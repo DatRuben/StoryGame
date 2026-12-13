@@ -14,9 +14,7 @@ public sealed class CombatSkillController : MonoBehaviour
     private PendingCast pendingCast;
     private CombatSkillExecution activeExecution;
 
-    private readonly Dictionary<CombatSkillDefinition, float>
-        cooldownReadyTimes =
-            new Dictionary<CombatSkillDefinition, float>();
+    private readonly Dictionary<CombatSkillDefinition, SkillCooldown> skillCooldowns = new();
 
     public CombatSkillExecution ActiveExecution =>
         activeExecution;
@@ -252,7 +250,6 @@ public sealed class CombatSkillController : MonoBehaviour
 
         if (!execution.TryBegin(out string beginError))
         {
-            // A failed execution must not consume resources.
             if (skill.AetherCost > 0f)
                 resources.AddAether(skill.AetherCost);
 
@@ -262,8 +259,7 @@ public sealed class CombatSkillController : MonoBehaviour
             return false;
         }
 
-        cooldownReadyTimes[skill.Definition] =
-            Time.time + skill.Cooldown;
+        skillCooldowns[skill.Definition] = new SkillCooldown(Time.time + skill.Cooldown, skill.Cooldown);
 
         if (!execution.IsComplete)
         {
@@ -273,30 +269,33 @@ public sealed class CombatSkillController : MonoBehaviour
         return true;
     }
 
-    public bool IsOnCooldown(
-        CombatSkillDefinition definition)
+    public bool IsOnCooldown(CombatSkillDefinition definition)
     {
-        if (definition == null)
-            return false;
-
-        return cooldownReadyTimes.TryGetValue(
-                   definition,
-                   out float readyTime) &&
-               Time.time < readyTime;
+        return TryGetCooldown(definition, out _, out _);
     }
 
-    public float GetRemainingCooldown(
-        CombatSkillDefinition definition)
+    public float GetRemainingCooldown(CombatSkillDefinition definition)
     {
-        if (definition == null ||
-            !cooldownReadyTimes.TryGetValue(
-                definition,
-                out float readyTime))
-        {
-            return 0f;
-        }
+        TryGetCooldown(definition, out float remainingTime, out _);
+        return remainingTime;
+    }
 
-        return Mathf.Max(0f, readyTime - Time.time);
+    public bool TryGetCooldown(CombatSkillDefinition definition, out float remainingTime, out float remainingFraction)
+    {
+        remainingTime = 0f;
+        remainingFraction = 0f;
+
+        if (definition == null || !skillCooldowns.TryGetValue(definition, out SkillCooldown cooldown))
+            return false;
+
+        remainingTime = Mathf.Max(0f, cooldown.ReadyTime - Time.time);
+
+        if (remainingTime <= 0f || cooldown.Duration <= 0f)
+            return false;
+
+        remainingFraction = Mathf.Clamp01(remainingTime / cooldown.Duration);
+
+        return true;
     }
 
     private void HandleCapabilitiesInterrupted(
@@ -338,6 +337,17 @@ public sealed class CombatSkillController : MonoBehaviour
             resources = GetComponent<EntityResources>();
     }
 
+    private readonly struct SkillCooldown
+    {
+        public float ReadyTime { get; }
+        public float Duration { get; }
+
+        public SkillCooldown(float readyTime, float duration)
+        {
+            ReadyTime = readyTime;
+            Duration = duration;
+        }
+    }
 
     private sealed class PendingCast
     {

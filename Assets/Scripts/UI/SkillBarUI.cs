@@ -14,6 +14,7 @@ public sealed class SkillBarUI : MonoBehaviour
     private readonly List<SkillSlotUI> slots = new();
 
     private CombatSkillLoadout combatSkillLoadout;
+    private CombatSkillController combatSkillController;
     public event Action<int, PointerEventData.InputButton> SlotClicked;
 
     public void SetSlotInteractionEnabled(bool enabled)
@@ -27,16 +28,33 @@ public sealed class SkillBarUI : MonoBehaviour
         SlotClicked?.Invoke(slotIndex, button);
     }
 
-    public void BindPlayer(CombatSkillLoadout loadout)
+    public void BindPlayer(CombatSkillLoadout loadout, CombatSkillController controller)
     {
         Unsubscribe();
 
         combatSkillLoadout = loadout;
+        combatSkillController = controller;
 
         if (isActiveAndEnabled)
         {
             Subscribe();
             Refresh();
+        }
+    }
+
+    private void Update()
+    {
+        RefreshCooldowns();
+    }
+
+    private void RefreshCooldowns()
+    {
+        foreach (SkillSlotUI slot in slots)
+        {
+            if (combatSkillController != null && combatSkillController.TryGetCooldown(slot.Skill, out float remainingTime, out float remainingFraction))
+                slot.SetCooldown(remainingTime, remainingFraction);
+            else
+                slot.SetCooldown(0f, 0f);
         }
     }
 
@@ -78,6 +96,8 @@ public sealed class SkillBarUI : MonoBehaviour
 
         if (activeLoadoutText != null)
             activeLoadoutText.text = hasLoadout ? $"Loadout {combatSkillLoadout.ActiveLoadoutIndex + 1}" : "";
+
+        RefreshCooldowns();
     }
 
     private void ResizeSlots(int slotCount)
