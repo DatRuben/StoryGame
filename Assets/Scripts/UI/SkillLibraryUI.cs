@@ -481,7 +481,7 @@ public sealed class SkillLibraryUI : MonoBehaviour
 
         RefreshDevLearnButton();
 
-        SetAssignmentStatus(skill != null && GetLearnedStatus(skill) == true ? "Left-click a slot to assign. Right-click to clear." : "Select a learned skill to assign.");
+        RefreshAssignmentStatus();
     }
 
     private string GetSkillStatsText(CombatSkillDefinition skill)
