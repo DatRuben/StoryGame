@@ -307,6 +307,15 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
                     ""processors"": """",
                     ""interactions"": """",
                     ""initialStateCheck"": false
+                },
+                {
+                    ""name"": ""SwitchLoadout"",
+                    ""type"": ""Button"",
+                    ""id"": ""dae80402-f38a-4265-85d0-993eb9b46eed"",
+                    ""expectedControlType"": """",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false
                 }
             ],
             ""bindings"": [
@@ -848,6 +857,17 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
                     ""action"": ""Menu"",
                     ""isComposite"": false,
                     ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""3e823b6a-129f-4796-b326-af91bc13cd2c"",
+                    ""path"": ""<Keyboard>/q"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": "";Keyboard&Mouse"",
+                    ""action"": ""SwitchLoadout"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
                 }
             ]
         }
@@ -941,6 +961,7 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
         m_Player_Scroll = m_Player.FindAction("Scroll", throwIfNotFound: true);
         m_Player_ToggleDiagnostics = m_Player.FindAction("ToggleDiagnostics", throwIfNotFound: true);
         m_Player_Menu = m_Player.FindAction("Menu", throwIfNotFound: true);
+        m_Player_SwitchLoadout = m_Player.FindAction("SwitchLoadout", throwIfNotFound: true);
     }
 
     ~@PlayerInputActions()
@@ -1045,6 +1066,7 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
     private readonly InputAction m_Player_Scroll;
     private readonly InputAction m_Player_ToggleDiagnostics;
     private readonly InputAction m_Player_Menu;
+    private readonly InputAction m_Player_SwitchLoadout;
     /// <summary>
     /// Provides access to input actions defined in input action map "Player".
     /// </summary>
@@ -1153,6 +1175,10 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
         /// </summary>
         public InputAction @Menu => m_Wrapper.m_Player_Menu;
         /// <summary>
+        /// Provides access to the underlying input action "Player/SwitchLoadout".
+        /// </summary>
+        public InputAction @SwitchLoadout => m_Wrapper.m_Player_SwitchLoadout;
+        /// <summary>
         /// Provides access to the underlying input action map instance.
         /// </summary>
         public InputActionMap Get() { return m_Wrapper.m_Player; }
@@ -1250,6 +1276,9 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
             @Menu.started += instance.OnMenu;
             @Menu.performed += instance.OnMenu;
             @Menu.canceled += instance.OnMenu;
+            @SwitchLoadout.started += instance.OnSwitchLoadout;
+            @SwitchLoadout.performed += instance.OnSwitchLoadout;
+            @SwitchLoadout.canceled += instance.OnSwitchLoadout;
         }
 
         /// <summary>
@@ -1333,6 +1362,9 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
             @Menu.started -= instance.OnMenu;
             @Menu.performed -= instance.OnMenu;
             @Menu.canceled -= instance.OnMenu;
+            @SwitchLoadout.started -= instance.OnSwitchLoadout;
+            @SwitchLoadout.performed -= instance.OnSwitchLoadout;
+            @SwitchLoadout.canceled -= instance.OnSwitchLoadout;
         }
 
         /// <summary>
@@ -1606,5 +1638,12 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
         /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
         /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
         void OnMenu(InputAction.CallbackContext context);
+        /// <summary>
+        /// Method invoked when associated input action "SwitchLoadout" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+        /// </summary>
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+        void OnSwitchLoadout(InputAction.CallbackContext context);
     }
 }
