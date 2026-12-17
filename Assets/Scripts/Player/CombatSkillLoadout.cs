@@ -1,6 +1,8 @@
 using System;
 using UnityEngine;
 
+[RequireComponent(typeof(PlayerWeaponLoadout))]
+
 public sealed class CombatSkillLoadout : MonoBehaviour
 {
     public const int StartingUnlockedSlots = 4;
@@ -10,27 +12,51 @@ public sealed class CombatSkillLoadout : MonoBehaviour
     private SkillDefinitionLibrary skillDefinitionLibrary;
 
     private CharacterProfileData boundProfile;
-    private int activeLoadoutIndex;
+
+    private PlayerWeaponLoadout weaponLoadout;
 
     public int LoadoutCount => boundProfile?.combatSkillLoadouts?.Length ?? 0;
 
-    public int ActiveLoadoutIndex => activeLoadoutIndex;
+    public int ActiveLoadoutIndex => weaponLoadout != null ? weaponLoadout.ActiveWeaponSetIndex : 0;
     public int UnlockedSlotCount => StartingUnlockedSlots;
 
     public event Action Changed;
 
     public void BindProfile(CharacterProfileData profile)
     {
+        if (weaponLoadout == null)
+            weaponLoadout = GetComponent<PlayerWeaponLoadout>();
+
         boundProfile = profile;
         boundProfile?.NormalizeCombatSkillData();
 
-        activeLoadoutIndex = 0;
         Changed?.Invoke();
     }
 
     public CombatSkillDefinition GetSkill(int slotIndex)
     {
-        return GetSkill(activeLoadoutIndex, slotIndex);
+        return GetSkill(ActiveLoadoutIndex, slotIndex);
+    }
+
+    private void OnEnable()
+    {
+        weaponLoadout = GetComponent<PlayerWeaponLoadout>();
+
+        if (weaponLoadout != null)
+            weaponLoadout.Changed += HandleWeaponLoadoutChanged;
+
+        Changed?.Invoke();
+    }
+
+    private void OnDisable()
+    {
+        if (weaponLoadout != null)
+            weaponLoadout.Changed -= HandleWeaponLoadoutChanged;
+    }
+
+    private void HandleWeaponLoadoutChanged()
+    {
+        Changed?.Invoke();
     }
 
     public CombatSkillDefinition GetSkill(int loadoutIndex, int slotIndex)
@@ -124,24 +150,6 @@ public sealed class CombatSkillLoadout : MonoBehaviour
         loadout.skillIds[slotIndex] = skillId;
 
         CharacterSaveSystem.SaveProfile(boundProfile);
-        Changed?.Invoke();
-
-        return true;
-    }
-
-    internal bool TrySetActiveLoadout(int index)
-    {
-        if (boundProfile?.combatSkillLoadouts == null ||
-            index < 0 ||
-            index >= boundProfile.combatSkillLoadouts.Length)
-        {
-            return false;
-        }
-
-        if (activeLoadoutIndex == index)
-            return true;
-
-        activeLoadoutIndex = index;
         Changed?.Invoke();
 
         return true;

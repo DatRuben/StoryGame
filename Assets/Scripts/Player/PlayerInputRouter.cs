@@ -39,8 +39,7 @@ public class PlayerInputRouter : MonoBehaviour
     public InputAction SheatheUnsheatheAction =>
         GetActions().Player.SheatheUnsheathe;
 
-    public InputAction SwitchWeaponAction =>
-        GetActions().Player.SwitchWeapon;
+    public InputAction SwitchLoadoutAction => GetActions().Player.SwitchLoadout;
 
     public InputAction InteractAction =>
         GetActions().Player.Interact;

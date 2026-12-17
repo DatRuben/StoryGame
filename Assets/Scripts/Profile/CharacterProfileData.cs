@@ -53,7 +53,7 @@ public class CharacterProfileData
         if (learnedCombatSkillIds == null)
             learnedCombatSkillIds = new List<string>();
 
-        const int loadoutCount = 2;
+        const int loadoutCount = PlayerWeaponLoadout.WeaponSetCount;
 
         if (combatSkillLoadouts == null ||
             combatSkillLoadouts.Length != loadoutCount)
