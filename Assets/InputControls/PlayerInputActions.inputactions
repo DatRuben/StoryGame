@@ -151,7 +151,7 @@
                     "initialStateCheck": false
                 },
                 {
-                    "name": "SwitchWeapon",
+                    "name": "SwitchLoadout",
                     "type": "Button",
                     "id": "9b47b038-974c-4f86-9b4f-c1100160d884",
                     "expectedControlType": "",
@@ -217,15 +217,6 @@
                     "name": "Menu",
                     "type": "Button",
                     "id": "7060a263-f4b3-40c3-92f8-f9cb0f1157d1",
-                    "expectedControlType": "",
-                    "processors": "",
-                    "interactions": "",
-                    "initialStateCheck": false
-                },
-                {
-                    "name": "SwitchLoadout",
-                    "type": "Button",
-                    "id": "dae80402-f38a-4265-85d0-993eb9b46eed",
                     "expectedControlType": "",
                     "processors": "",
                     "interactions": "",
@@ -658,7 +649,7 @@
                     "interactions": "",
                     "processors": "",
                     "groups": "",
-                    "action": "SwitchWeapon",
+                    "action": "SwitchLoadout",
                     "isComposite": false,
                     "isPartOfComposite": false
                 },
@@ -769,17 +760,6 @@
                     "processors": "",
                     "groups": ";Keyboard&Mouse",
                     "action": "Menu",
-                    "isComposite": false,
-                    "isPartOfComposite": false
-                },
-                {
-                    "name": "",
-                    "id": "3e823b6a-129f-4796-b326-af91bc13cd2c",
-                    "path": "<Keyboard>/q",
-                    "interactions": "",
-                    "processors": "",
-                    "groups": ";Keyboard&Mouse",
-                    "action": "SwitchLoadout",
                     "isComposite": false,
                     "isPartOfComposite": false
                 }

@@ -237,7 +237,7 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
                     ""initialStateCheck"": false
                 },
                 {
-                    ""name"": ""SwitchWeapon"",
+                    ""name"": ""SwitchLoadout"",
                     ""type"": ""Button"",
                     ""id"": ""9b47b038-974c-4f86-9b4f-c1100160d884"",
                     ""expectedControlType"": """",
@@ -303,15 +303,6 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
                     ""name"": ""Menu"",
                     ""type"": ""Button"",
                     ""id"": ""7060a263-f4b3-40c3-92f8-f9cb0f1157d1"",
-                    ""expectedControlType"": """",
-                    ""processors"": """",
-                    ""interactions"": """",
-                    ""initialStateCheck"": false
-                },
-                {
-                    ""name"": ""SwitchLoadout"",
-                    ""type"": ""Button"",
-                    ""id"": ""dae80402-f38a-4265-85d0-993eb9b46eed"",
                     ""expectedControlType"": """",
                     ""processors"": """",
                     ""interactions"": """",
@@ -744,7 +735,7 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
                     ""interactions"": """",
                     ""processors"": """",
                     ""groups"": """",
-                    ""action"": ""SwitchWeapon"",
+                    ""action"": ""SwitchLoadout"",
                     ""isComposite"": false,
                     ""isPartOfComposite"": false
                 },
@@ -857,17 +848,6 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
                     ""action"": ""Menu"",
                     ""isComposite"": false,
                     ""isPartOfComposite"": false
-                },
-                {
-                    ""name"": """",
-                    ""id"": ""3e823b6a-129f-4796-b326-af91bc13cd2c"",
-                    ""path"": ""<Keyboard>/q"",
-                    ""interactions"": """",
-                    ""processors"": """",
-                    ""groups"": "";Keyboard&Mouse"",
-                    ""action"": ""SwitchLoadout"",
-                    ""isComposite"": false,
-                    ""isPartOfComposite"": false
                 }
             ]
         }
@@ -953,7 +933,7 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
         m_Player_Inventory = m_Player.FindAction("Inventory", throwIfNotFound: true);
         m_Player_ReloadRotateItem = m_Player.FindAction("Reload/RotateItem", throwIfNotFound: true);
         m_Player_SheatheUnsheathe = m_Player.FindAction("Sheathe/Unsheathe", throwIfNotFound: true);
-        m_Player_SwitchWeapon = m_Player.FindAction("SwitchWeapon", throwIfNotFound: true);
+        m_Player_SwitchLoadout = m_Player.FindAction("SwitchLoadout", throwIfNotFound: true);
         m_Player_TestKey1 = m_Player.FindAction("TestKey1", throwIfNotFound: true);
         m_Player_TestKey2 = m_Player.FindAction("TestKey2", throwIfNotFound: true);
         m_Player_Dodge = m_Player.FindAction("Dodge", throwIfNotFound: true);
@@ -961,7 +941,6 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
         m_Player_Scroll = m_Player.FindAction("Scroll", throwIfNotFound: true);
         m_Player_ToggleDiagnostics = m_Player.FindAction("ToggleDiagnostics", throwIfNotFound: true);
         m_Player_Menu = m_Player.FindAction("Menu", throwIfNotFound: true);
-        m_Player_SwitchLoadout = m_Player.FindAction("SwitchLoadout", throwIfNotFound: true);
     }
 
     ~@PlayerInputActions()
@@ -1058,7 +1037,7 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
     private readonly InputAction m_Player_Inventory;
     private readonly InputAction m_Player_ReloadRotateItem;
     private readonly InputAction m_Player_SheatheUnsheathe;
-    private readonly InputAction m_Player_SwitchWeapon;
+    private readonly InputAction m_Player_SwitchLoadout;
     private readonly InputAction m_Player_TestKey1;
     private readonly InputAction m_Player_TestKey2;
     private readonly InputAction m_Player_Dodge;
@@ -1066,7 +1045,6 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
     private readonly InputAction m_Player_Scroll;
     private readonly InputAction m_Player_ToggleDiagnostics;
     private readonly InputAction m_Player_Menu;
-    private readonly InputAction m_Player_SwitchLoadout;
     /// <summary>
     /// Provides access to input actions defined in input action map "Player".
     /// </summary>
@@ -1143,9 +1121,9 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
         /// </summary>
         public InputAction @SheatheUnsheathe => m_Wrapper.m_Player_SheatheUnsheathe;
         /// <summary>
-        /// Provides access to the underlying input action "Player/SwitchWeapon".
+        /// Provides access to the underlying input action "Player/SwitchLoadout".
         /// </summary>
-        public InputAction @SwitchWeapon => m_Wrapper.m_Player_SwitchWeapon;
+        public InputAction @SwitchLoadout => m_Wrapper.m_Player_SwitchLoadout;
         /// <summary>
         /// Provides access to the underlying input action "Player/TestKey1".
         /// </summary>
@@ -1174,10 +1152,6 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
         /// Provides access to the underlying input action "Player/Menu".
         /// </summary>
         public InputAction @Menu => m_Wrapper.m_Player_Menu;
-        /// <summary>
-        /// Provides access to the underlying input action "Player/SwitchLoadout".
-        /// </summary>
-        public InputAction @SwitchLoadout => m_Wrapper.m_Player_SwitchLoadout;
         /// <summary>
         /// Provides access to the underlying input action map instance.
         /// </summary>
@@ -1252,9 +1226,9 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
             @SheatheUnsheathe.started += instance.OnSheatheUnsheathe;
             @SheatheUnsheathe.performed += instance.OnSheatheUnsheathe;
             @SheatheUnsheathe.canceled += instance.OnSheatheUnsheathe;
-            @SwitchWeapon.started += instance.OnSwitchWeapon;
-            @SwitchWeapon.performed += instance.OnSwitchWeapon;
-            @SwitchWeapon.canceled += instance.OnSwitchWeapon;
+            @SwitchLoadout.started += instance.OnSwitchLoadout;
+            @SwitchLoadout.performed += instance.OnSwitchLoadout;
+            @SwitchLoadout.canceled += instance.OnSwitchLoadout;
             @TestKey1.started += instance.OnTestKey1;
             @TestKey1.performed += instance.OnTestKey1;
             @TestKey1.canceled += instance.OnTestKey1;
@@ -1276,9 +1250,6 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
             @Menu.started += instance.OnMenu;
             @Menu.performed += instance.OnMenu;
             @Menu.canceled += instance.OnMenu;
-            @SwitchLoadout.started += instance.OnSwitchLoadout;
-            @SwitchLoadout.performed += instance.OnSwitchLoadout;
-            @SwitchLoadout.canceled += instance.OnSwitchLoadout;
         }
 
         /// <summary>
@@ -1338,9 +1309,9 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
             @SheatheUnsheathe.started -= instance.OnSheatheUnsheathe;
             @SheatheUnsheathe.performed -= instance.OnSheatheUnsheathe;
             @SheatheUnsheathe.canceled -= instance.OnSheatheUnsheathe;
-            @SwitchWeapon.started -= instance.OnSwitchWeapon;
-            @SwitchWeapon.performed -= instance.OnSwitchWeapon;
-            @SwitchWeapon.canceled -= instance.OnSwitchWeapon;
+            @SwitchLoadout.started -= instance.OnSwitchLoadout;
+            @SwitchLoadout.performed -= instance.OnSwitchLoadout;
+            @SwitchLoadout.canceled -= instance.OnSwitchLoadout;
             @TestKey1.started -= instance.OnTestKey1;
             @TestKey1.performed -= instance.OnTestKey1;
             @TestKey1.canceled -= instance.OnTestKey1;
@@ -1362,9 +1333,6 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
             @Menu.started -= instance.OnMenu;
             @Menu.performed -= instance.OnMenu;
             @Menu.canceled -= instance.OnMenu;
-            @SwitchLoadout.started -= instance.OnSwitchLoadout;
-            @SwitchLoadout.performed -= instance.OnSwitchLoadout;
-            @SwitchLoadout.canceled -= instance.OnSwitchLoadout;
         }
 
         /// <summary>
@@ -1583,12 +1551,12 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
         /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
         void OnSheatheUnsheathe(InputAction.CallbackContext context);
         /// <summary>
-        /// Method invoked when associated input action "SwitchWeapon" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+        /// Method invoked when associated input action "SwitchLoadout" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
         /// </summary>
         /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
         /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
         /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
-        void OnSwitchWeapon(InputAction.CallbackContext context);
+        void OnSwitchLoadout(InputAction.CallbackContext context);
         /// <summary>
         /// Method invoked when associated input action "TestKey1" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
         /// </summary>
@@ -1638,12 +1606,5 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
         /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
         /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
         void OnMenu(InputAction.CallbackContext context);
-        /// <summary>
-        /// Method invoked when associated input action "SwitchLoadout" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
-        /// </summary>
-        /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
-        /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
-        /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
-        void OnSwitchLoadout(InputAction.CallbackContext context);
     }
 }
