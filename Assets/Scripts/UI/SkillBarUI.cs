@@ -3,6 +3,7 @@ using TMPro;
 using UnityEngine;
 using System;
 using UnityEngine.EventSystems;
+using UnityEngine.UI;
 
 public sealed class SkillBarUI : MonoBehaviour
 {
@@ -10,6 +11,11 @@ public sealed class SkillBarUI : MonoBehaviour
     [SerializeField] private SkillSlotUI slotPrefab;
     [SerializeField] private TMP_Text activeLoadoutText;
     [SerializeField] private CanvasGroup slotInteractionGroup;
+
+    [Header("Casting Progress")]
+    [SerializeField] private GameObject castingProgressRoot;
+    [SerializeField] private Image castingProgressFill;
+    [SerializeField] private TMP_Text castingSkillNameText;
 
     private readonly List<SkillSlotUI> slots = new();
 
@@ -45,6 +51,7 @@ public sealed class SkillBarUI : MonoBehaviour
     private void Update()
     {
         RefreshCooldowns();
+        RefreshCastingProgress();
     }
 
     private void RefreshCooldowns()
@@ -56,6 +63,23 @@ public sealed class SkillBarUI : MonoBehaviour
             else
                 slot.SetCooldown(0f, 0f);
         }
+    }
+
+    private void RefreshCastingProgress()
+    {
+        bool isCasting = combatSkillController != null && combatSkillController.IsCasting;
+
+        if (castingProgressRoot != null && castingProgressRoot.activeSelf != isCasting)
+            castingProgressRoot.SetActive(isCasting);
+
+        if (!isCasting)
+            return;
+
+        if (castingProgressFill != null)
+            castingProgressFill.fillAmount = combatSkillController.CastingProgress01;
+
+        if (castingSkillNameText != null)
+            castingSkillNameText.text = combatSkillController.CastingSkill.name;
     }
 
     private void OnEnable()
@@ -98,6 +122,7 @@ public sealed class SkillBarUI : MonoBehaviour
             activeLoadoutText.text = hasLoadout ? $"Loadout {combatSkillLoadout.ActiveLoadoutIndex + 1}" : "";
 
         RefreshCooldowns();
+        RefreshCastingProgress();
     }
 
     private void ResizeSlots(int slotCount)

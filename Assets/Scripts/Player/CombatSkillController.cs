@@ -25,6 +25,10 @@ public sealed class CombatSkillController : MonoBehaviour
 
     public bool IsBusy => IsCasting || IsExecuting;
 
+    public CombatSkillDefinition CastingSkill => pendingCast?.Skill.Definition;
+
+    public float CastingProgress01 => pendingCast?.Progress ?? 0f;
+
     private void Awake()
     {
         ResolveReferences();
