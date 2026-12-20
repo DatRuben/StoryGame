@@ -1226651,6 +1226651,9 @@ MonoBehaviour:
   slotPrefab: {fileID: 2816087017060279945, guid: e243003782b20b44aa5e1aec09b196a9, type: 3}
   activeLoadoutText: {fileID: 268849498}
   slotInteractionGroup: {fileID: 1753788575}
+  castingProgressRoot: {fileID: 0}
+  castingProgressFill: {fileID: 0}
+  castingSkillNameText: {fileID: 0}
 --- !u!1001 &1643523424
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -1231494,7 +1231497,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1651085872}
   m_Layer: 0
-  m_Name: -----------------------
+  m_Name: '----------------------- '
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
