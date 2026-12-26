@@ -56,8 +56,6 @@ public sealed class CombatSkillDefinition :
     public CombatSkillHeldItemSource
         heldItemSource =
             CombatSkillHeldItemSource.SkillSourceItem;
-
-    public virtual bool IsChanneled => false;
 }
 
 #if UNITY_EDITOR

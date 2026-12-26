@@ -7,4 +7,6 @@ public abstract class CombatSkillActionDefinition :
         CombatSkillActionContext context,
         out CombatSkillExecution execution,
         out string error);
+
+    public virtual bool IsChanneled => false;
 }
