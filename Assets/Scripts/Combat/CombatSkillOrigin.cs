@@ -40,4 +40,33 @@ public sealed class TransformCombatSkillOrigin :
 
         return true;
     }
+
+    public sealed class HeldItemCombatSkillOrigin : CombatSkillOrigin
+    {
+        private readonly PlayerHeldItemPresenter presenter;
+        private readonly InventoryItemInstance sourceItem;
+
+        public override string Name => "Held Item Cast Point";
+
+        public HeldItemCombatSkillOrigin(PlayerHeldItemPresenter presenter, InventoryItemInstance sourceItem)
+        {
+            this.presenter = presenter;
+            this.sourceItem = sourceItem;
+        }
+
+        public override bool TryGetPose(out Pose pose)
+        {
+            pose = default;
+
+            if (presenter == null || sourceItem == null || sourceItem.IsEmpty)
+                return false;
+
+            if (!presenter.TryGetHeldItemCastPoint(sourceItem, out Transform point) || point == null)
+                return false;
+
+            pose = new Pose(point.position, point.rotation);
+
+            return true;
+        }
+    }
 }

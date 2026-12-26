@@ -493,8 +493,10 @@ public sealed class SkillLibraryUI : MonoBehaviour
             null => "No Character"
         };
 
+        string costLabel = skill.action != null && skill.action.IsChanneled ? "Aether per pulse" : "Aether";
+
         return $"Status: {status}\n" +
-               $"Aether: {skill.aetherCost:0.#}\n" +
+               $"{costLabel}: {skill.aetherCost:0.#}\n" +
                $"Cast Time: {skill.castTime:0.#}s\n" +
                $"Cooldown: {skill.cooldown:0.#}s";
     }

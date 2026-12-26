@@ -1,4 +1,5 @@
 using UnityEngine;
+using static TransformCombatSkillOrigin;
 
 public static class CombatSkillOriginResolver
 {
@@ -209,9 +210,7 @@ public static class CombatSkillOriginResolver
             return false;
         }
 
-        if (!presenter.TryGetHeldItemCastPoint(
-            sourceItem,
-            out Transform castPoint))
+        if (!presenter.TryGetHeldItemCastPoint(sourceItem, out _))
         {
             error =
                 $"Cannot use skill '{skill.SkillName}'. " +
@@ -221,9 +220,7 @@ public static class CombatSkillOriginResolver
             return false;
         }
 
-        origin = new TransformCombatSkillOrigin(
-            castPoint
-        );
+        origin = new HeldItemCombatSkillOrigin(presenter, sourceItem);
 
         return true;
     }

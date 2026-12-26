@@ -1,4 +1,3 @@
-
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -11,23 +10,17 @@ public sealed class CombatSkillController : MonoBehaviour
     private PlayerGameplayState gameplayState;
     private EntityResources resources;
 
-    private PendingCast pendingCast;
-    private CombatSkillExecution activeExecution;
+    private SkillUse currentUse;
 
     private readonly Dictionary<CombatSkillDefinition, SkillCooldown> skillCooldowns = new();
 
-    public CombatSkillExecution ActiveExecution =>
-        activeExecution;
+    public bool IsCasting => currentUse != null && !currentUse.HasBegun;
+    public bool IsExecuting => currentUse != null && currentUse.HasBegun;
+    public bool IsBusy => currentUse != null;
 
-    public bool IsCasting => pendingCast != null;
-
-    public bool IsExecuting => activeExecution != null;
-
-    public bool IsBusy => IsCasting || IsExecuting;
-
-    public CombatSkillDefinition CastingSkill => pendingCast?.Skill.Definition;
-
-    public float CastingProgress01 => pendingCast?.Progress ?? 0f;
+    public CombatSkillExecution ActiveExecution => IsExecuting ? currentUse.Execution : null;
+    public CombatSkillDefinition CastingSkill => IsCasting ? currentUse.Skill.Definition : null;
+    public float CastingProgress01 => IsCasting ? currentUse.Progress : 0f;
 
     private void Awake()
     {
@@ -38,110 +31,67 @@ public sealed class CombatSkillController : MonoBehaviour
     {
         ResolveReferences();
 
-        if (gameplayState == null)
-            return;
-
-        gameplayState.OnCapabilitiesInterrupted -=
-            HandleCapabilitiesInterrupted;
-
-        gameplayState.OnCapabilitiesInterrupted +=
-            HandleCapabilitiesInterrupted;
+        if (gameplayState != null)
+            gameplayState.OnCapabilitiesInterrupted += HandleCapabilitiesInterrupted;
     }
 
     private void OnDisable()
     {
         if (gameplayState != null)
-        {
-            gameplayState.OnCapabilitiesInterrupted -=
-                HandleCapabilitiesInterrupted;
-        }
+            gameplayState.OnCapabilitiesInterrupted -= HandleCapabilitiesInterrupted;
 
         CancelActiveExecution();
     }
 
     private void Update()
     {
-        if (pendingCast != null)
+        SkillUse use = currentUse;
+
+        if (use == null)
+            return;
+
+        if (!CanContinue(use))
         {
-            float castSpeed = CombatValueResolver.ResolveMultiplier(
-                gameObject,
-                CombatValueType.CastSpeed);
+            FinishUse(use, true);
+            return;
+        }
 
-            pendingCast.Advance(
-                Time.deltaTime,
-                castSpeed);
+        if (!use.HasBegun)
+        {
+            float castSpeed = CombatValueResolver.ResolveMultiplier(gameObject, CombatValueType.CastSpeed);
 
-            if (pendingCast.IsComplete)
-            {
-                PendingCast completedCast = pendingCast;
-                pendingCast = null;
+            use.AdvanceCast(Time.deltaTime, castSpeed);
 
-                BeginExecution(
-                    completedCast.Skill,
-                    completedCast.Origin,
-                    completedCast.Execution);
-            }
+            if (use.Progress >= 1f)
+                BeginExecution(use);
 
             return;
         }
 
+        use.Execution.Tick(Time.deltaTime);
 
-        if (activeExecution == null)
-            return;
-
-        activeExecution.Tick(Time.deltaTime);
-
-        if (activeExecution != null &&
-            activeExecution.IsComplete)
-        {
-            activeExecution = null;
-        }
+        if (currentUse == use && use.Execution.IsComplete)
+            FinishUse(use, false);
     }
 
-    public bool TryRequestSkill(int slotIndex)
-    {
-        return TryRequestSkill(slotIndex, null);
-    }
-
-    public bool TryRequestSkill(
-        int slotIndex,
-        InventoryItemInstance sourceItem)
+    public bool TryRequestSkill(int slotIndex, InventoryItemInstance sourceItem = null)
     {
         ResolveReferences();
 
-        if (skillLoadout == null ||
-            gameplayState == null ||
-            resources == null ||
-            IsBusy)
-        {
-            return false;
-        }
-
-        if (!gameplayState.Allows(
-                PlayerGameplayCapability.Combat))
-        {
-            return false;
-        }
-
-        CombatSkillDefinition definition =
-            skillLoadout.GetSkill(slotIndex);
-
-        if (definition == null)
+        if (!isActiveAndEnabled || skillLoadout == null || gameplayState == null || resources == null || IsBusy)
             return false;
 
-        if (IsOnCooldown(definition))
+        if (!gameplayState.Allows(PlayerGameplayCapability.Combat))
             return false;
 
-        CombatSkillRequestContext request =
-            new CombatSkillRequestContext(
-                gameObject,
-                definition,
-                sourceItem);
+        CombatSkillDefinition definition = skillLoadout.GetSkill(slotIndex);
 
-        if (!CombatSkillResolver.TryResolve(
-                request,
-                out ResolvedCombatSkill skill,
-                out string resolveError))
+        if (definition == null || IsOnCooldown(definition))
+            return false;
+
+        CombatSkillRequestContext request = new CombatSkillRequestContext(gameObject, definition, sourceItem);
+
+        if (!CombatSkillResolver.TryResolve(request, out ResolvedCombatSkill skill, out string resolveError))
         {
             Debug.LogError(resolveError, this);
             return false;
@@ -150,11 +100,7 @@ public sealed class CombatSkillController : MonoBehaviour
         if (!resources.CanSpendAether(skill.AetherCost))
             return false;
 
-        if (!CombatSkillOriginResolver.TryResolve(
-                request,
-                skill,
-                out CombatSkillOrigin origin,
-                out string originError))
+        if (!CombatSkillOriginResolver.TryResolve(request, skill, out CombatSkillOrigin origin, out string originError))
         {
             Debug.LogError(originError, this);
             return false;
@@ -162,100 +108,110 @@ public sealed class CombatSkillController : MonoBehaviour
 
         if (skill.Action == null)
         {
-            Debug.LogError(
-                $"Skill '{skill.SkillName}' has no gameplay action.",
-                this);
+            Debug.LogError($"Skill '{skill.SkillName}' has no gameplay action.", this);
             return false;
         }
 
-        CombatSkillActionContext actionContext =
-            new CombatSkillActionContext(
-                gameObject,
-                skill,
-                sourceItem,
-                origin);
+        CombatSkillActionContext context = new CombatSkillActionContext(gameObject, skill, sourceItem, origin, resources);
 
-        if (!skill.Action.TryCreateExecution(
-                actionContext,
-                out CombatSkillExecution execution,
-                out string executionError))
+        if (!skill.Action.TryCreateExecution(context, out CombatSkillExecution execution, out string executionError))
         {
             Debug.LogError(executionError, this);
             return false;
         }
 
         if (execution == null)
-        {
-            Debug.LogError(
-                $"Skill '{skill.SkillName}' created no execution.",
-                this);
             return false;
-        }
 
-        if (skill.CastTime > 0f)
-        {
-            pendingCast = new PendingCast(
-                skill,
-                origin,
-                execution);
+        currentUse = new SkillUse(slotIndex, context, execution);
 
-            return true;
-        }
-
-        return BeginExecution(skill, origin, execution);
+        return skill.CastTime > 0f || BeginExecution(currentUse);
     }
 
-    private bool BeginExecution(
-        ResolvedCombatSkill skill,
-        CombatSkillOrigin origin,
-        CombatSkillExecution execution)
+    public void ReleaseSkill(int slotIndex)
     {
-        if (!gameplayState.Allows(
-                PlayerGameplayCapability.Combat))
+        if (currentUse == null || currentUse.SlotIndex != slotIndex)
+            return;
+
+        CancelChanneledSkill();
+    }
+
+    public void CancelChanneledSkill()
+    {
+        if (currentUse != null && currentUse.Skill.IsChanneled)
+            FinishUse(currentUse, true);
+    }
+
+    private bool CanContinue(SkillUse use)
+    {
+        if (gameplayState == null || !gameplayState.Allows(PlayerGameplayCapability.Combat))
+            return false;
+
+        bool requiresOrigin = !use.HasBegun || use.Skill.IsChanneled;
+
+        if (requiresOrigin && use.Skill.OriginSource != CombatSkillOriginSource.None)
+            return use.Context.Origin != null && use.Context.Origin.TryGetPose(out _);
+
+        return true;
+    }
+
+    private bool BeginExecution(SkillUse use)
+    {
+        if (!CanContinue(use))
         {
-            execution.Cancel();
+            FinishUse(use, true);
             return false;
         }
 
-        if (skill.OriginSource !=
-                CombatSkillOriginSource.None &&
-            (origin == null ||
-             !origin.TryGetPose(out _)))
+        if (!use.Context.TrySpendAetherCost())
         {
-            execution.Cancel();
-
-            Debug.LogWarning(
-                $"Skill '{skill.SkillName}' lost its origin.",
-                this);
-
+            FinishUse(use, true);
             return false;
         }
 
-        if (!resources.SpendAether(skill.AetherCost))
+        if (currentUse != use)
         {
-            execution.Cancel();
+            resources.AddAether(use.Skill.AetherCost);
             return false;
         }
 
-        if (!execution.TryBegin(out string beginError))
+        if (!use.Execution.TryBegin(out string beginError))
         {
-            if (skill.AetherCost > 0f)
-                resources.AddAether(skill.AetherCost);
-
-            execution.Cancel();
+            resources.AddAether(use.Skill.AetherCost);
+            FinishUse(use, true);
 
             Debug.LogError(beginError, this);
             return false;
         }
 
-        skillCooldowns[skill.Definition] = new SkillCooldown(Time.time + skill.Cooldown, skill.Cooldown);
+        use.HasBegun = true;
 
-        if (!execution.IsComplete)
-        {
-            activeExecution = execution;
-        }
+        if (!use.Skill.IsChanneled || currentUse != use)
+            StartCooldown(use.Skill);
+
+        if (use.Execution.IsComplete)
+            FinishUse(use, false);
 
         return true;
+    }
+
+    private void FinishUse(SkillUse use, bool cancel)
+    {
+        if (currentUse != use)
+            return;
+
+        currentUse = null;
+
+        if (use.HasBegun && use.Skill.IsChanneled)
+            StartCooldown(use.Skill);
+
+        if (cancel)
+            use.Execution.Cancel();
+    }
+
+    private void StartCooldown(ResolvedCombatSkill skill)
+    {
+        skillCooldowns[skill.Definition] = new SkillCooldown(Time.time + skill.Cooldown, skill.Cooldown);
     }
 
     public bool IsOnCooldown(CombatSkillDefinition definition)
@@ -287,31 +243,16 @@ public sealed class CombatSkillController : MonoBehaviour
         return true;
     }
 
-    private void HandleCapabilitiesInterrupted(
-        PlayerGameplayCapability capabilities)
+    private void HandleCapabilitiesInterrupted(PlayerGameplayCapability capabilities)
     {
-        if ((capabilities &
-             PlayerGameplayCapability.Combat) == 0)
-        {
-            return;
-        }
-
-        CancelActiveExecution();
+        if ((capabilities & PlayerGameplayCapability.Combat) != 0)
+            CancelActiveExecution();
     }
 
     public void CancelActiveExecution()
     {
-        if (pendingCast != null)
-        {
-            pendingCast.Execution.Cancel();
-            pendingCast = null;
-        }
-
-        if (activeExecution != null)
-        {
-            activeExecution.Cancel();
-            activeExecution = null;
-        }
+        if (currentUse != null)
+            FinishUse(currentUse, true);
     }
 
     private void ResolveReferences()
@@ -338,29 +279,25 @@ public sealed class CombatSkillController : MonoBehaviour
         }
     }
 
-    private sealed class PendingCast
+    private sealed class SkillUse
     {
-        public ResolvedCombatSkill Skill { get; }
-        public CombatSkillOrigin Origin { get; }
+        public int SlotIndex { get; }
+        public CombatSkillActionContext Context { get; }
         public CombatSkillExecution Execution { get; }
 
+        public ResolvedCombatSkill Skill => Context.Skill;
+
+        public bool HasBegun { get; set; }
         public float Progress { get; private set; }
 
-        public bool IsComplete => Progress >= 1f;
-
-        public PendingCast(
-            ResolvedCombatSkill skill,
-            CombatSkillOrigin origin,
-            CombatSkillExecution execution)
+        public SkillUse(int slotIndex, CombatSkillActionContext context, CombatSkillExecution execution)
         {
-            Skill = skill;
-            Origin = origin;
+            SlotIndex = slotIndex;
+            Context = context;
             Execution = execution;
-            Progress = 0f;
         }
-        public void Advance(
-            float deltaTime,
-            float castSpeedMultiplier)
+
+        public void AdvanceCast(float deltaTime, float castSpeedMultiplier)
         {
             if (Skill.CastTime <= 0f)
             {
@@ -368,13 +305,7 @@ public sealed class CombatSkillController : MonoBehaviour
                 return;
             }
 
-            Progress = Mathf.Clamp01(
-                Progress +
-                Mathf.Max(0f, deltaTime) *
-                Mathf.Max(0f, castSpeedMultiplier) /
-                Skill.CastTime);
+            Progress = Mathf.Clamp01(Progress + Mathf.Max(0f, deltaTime) * Mathf.Max(0f, castSpeedMultiplier) / Skill.CastTime);
         }
-
     }
-
 }
