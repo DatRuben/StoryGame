@@ -171,13 +171,13 @@ public sealed class CombatSkillController : MonoBehaviour
 
         if (currentUse != use)
         {
-            resources.AddAether(use.Skill.AetherCost);
+            use.Context.RefundAetherCost();
             return false;
         }
 
         if (!use.Execution.TryBegin(out string beginError))
         {
-            resources.AddAether(use.Skill.AetherCost);
+            use.Context.RefundAetherCost();
             FinishUse(use, true);
 
             Debug.LogError(beginError, this);

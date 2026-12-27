@@ -74,24 +74,7 @@ public sealed class HitscanSkillExecution :
 
         foreach (RaycastHit hit in hits)
         {
-            Collider collider = hit.collider;
-
-            if (collider == null)
-                continue;
-
-            Transform targetTransform = collider.transform;
-
-            if (targetTransform == context.Actor.transform ||
-                targetTransform.IsChildOf(
-                    context.Actor.transform))
-            {
-                continue;
-            }
-
-            CombatHurtbox hurtbox =
-                ResolveHurtbox(collider);
-
-            if (collider.isTrigger && hurtbox == null)
+            if (!CombatSkillCollision.TryResolveImpact(context.Actor, hit.collider, out CombatHurtbox hurtbox))
                 continue;
 
             impactDistance = hit.distance;
@@ -126,24 +109,5 @@ public sealed class HitscanSkillExecution :
                 origin + direction * impactDistance
             );
         }
-    }
-
-    private static CombatHurtbox ResolveHurtbox(
-        Collider collider)
-    {
-        CombatHurtbox hurtbox =
-            collider.GetComponentInParent<CombatHurtbox>();
-
-        if (hurtbox != null)
-            return hurtbox;
-
-        EntityResources resources =
-            collider.GetComponentInParent<EntityResources>();
-
-        if (resources == null)
-            return null;
-
-        return resources.GetComponentInChildren<
-            CombatHurtbox>(true);
     }
 }

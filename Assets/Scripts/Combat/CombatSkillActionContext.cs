@@ -22,4 +22,10 @@ public sealed class CombatSkillActionContext
     {
         return resources != null && resources.SpendAether(Skill.AetherCost);
     }
+
+    public void RefundAetherCost()
+    {
+        if (resources != null && Skill.AetherCost > 0f)
+            resources.AddAether(Skill.AetherCost);
+    }
 }
