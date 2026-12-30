@@ -3,7 +3,7 @@ using UnityEngine;
 
 public sealed class CombatProjectile : MonoBehaviour
 {
-    [SerializeField, Min(0.01f)] private float collisionRadius = 0.12f;
+    private float collisionRadius;
 
     private static readonly RaycastHit[] sweepBuffer = new RaycastHit[16];
     private static readonly Collider[] overlapBuffer = new Collider[16];
@@ -19,7 +19,7 @@ public sealed class CombatProjectile : MonoBehaviour
 
     private bool initialized;
 
-    public void Initialize(CombatSkillActionContext context, IReadOnlyList<ICombatSkillHitEffect> hitEffects, float speed, float maximumRange, float referenceRange, int collisionLayers)
+    public void Initialize(CombatSkillActionContext context, IReadOnlyList<ICombatSkillHitEffect> hitEffects, float speed, float maximumRange, float referenceRange, int collisionLayers, float collisionRadius)
     {
         this.context = context;
         this.hitEffects = hitEffects;
@@ -27,6 +27,7 @@ public sealed class CombatProjectile : MonoBehaviour
         this.maximumRange = maximumRange;
         this.referenceRange = referenceRange;
         this.collisionLayers = collisionLayers;
+        this.collisionRadius = collisionRadius;
 
         distanceTravelled = 0f;
         initialized = true;

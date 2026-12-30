@@ -4,7 +4,8 @@ using UnityEngine;
 public sealed class ProjectileSkillExecution : CombatSkillExecution
 {
     private readonly CombatSkillActionContext context;
-    private readonly CombatProjectile projectilePrefab;
+    private readonly GameObject projectileVisualPrefab;
+    private readonly float collisionRadius;
     private readonly float projectileSpeed;
     private readonly float maximumRange;
     private readonly float firingInterval;
@@ -13,10 +14,11 @@ public sealed class ProjectileSkillExecution : CombatSkillExecution
 
     private float timeUntilNextShot;
 
-    public ProjectileSkillExecution(CombatSkillActionContext context, CombatProjectile projectilePrefab, float projectileSpeed, float maximumRange, float firingInterval, int collisionLayers, IReadOnlyList<ICombatSkillHitEffect> effects)
+    public ProjectileSkillExecution(CombatSkillActionContext context, GameObject projectileVisualPrefab, float collisionRadius, float projectileSpeed, float maximumRange, float firingInterval, int collisionLayers, IReadOnlyList<ICombatSkillHitEffect> effects)
     {
         this.context = context;
-        this.projectilePrefab = projectilePrefab;
+        this.projectileVisualPrefab = projectileVisualPrefab;
+        this.collisionRadius = collisionRadius;
         this.projectileSpeed = projectileSpeed;
         this.maximumRange = maximumRange;
         this.firingInterval = firingInterval;
@@ -80,7 +82,7 @@ public sealed class ProjectileSkillExecution : CombatSkillExecution
         pose = default;
         effectiveRange = 0f;
 
-        if (context.Actor == null || projectilePrefab == null || context.Origin == null || !context.Origin.TryGetPose(out pose))
+        if (context.Actor == null || context.Origin == null || !context.Origin.TryGetPose(out pose))
             return false;
 
         effectiveRange = maximumRange * CombatValueResolver.ResolveMultiplier(context.Actor, CombatValueType.AttackRange);
@@ -90,8 +92,18 @@ public sealed class ProjectileSkillExecution : CombatSkillExecution
 
     private void Fire(Pose pose, float effectiveRange)
     {
-        CombatProjectile projectile = Object.Instantiate(projectilePrefab, pose.position, pose.rotation);
+        GameObject projectileObject = new GameObject($"{context.Skill.SkillName} Projectile");
 
-        projectile.Initialize(context, effects, projectileSpeed, effectiveRange, maximumRange, collisionLayers);
+        projectileObject.transform.SetPositionAndRotation(pose.position, pose.rotation);
+
+        CombatProjectile projectile = projectileObject.AddComponent<CombatProjectile>();
+
+        projectile.Initialize(context, effects, projectileSpeed, effectiveRange, maximumRange, collisionLayers, collisionRadius);
+
+        if (projectileVisualPrefab != null)
+        {
+            GameObject visual = Object.Instantiate(projectileVisualPrefab, projectileObject.transform, false);
+            visual.transform.localScale *= collisionRadius * 2f;
+        }
     }
 }

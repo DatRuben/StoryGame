@@ -5,7 +5,8 @@ using UnityEngine;
 public sealed class ProjectileSkillActionDefinition : CombatSkillActionDefinition
 {
     [Header("Delivery")]
-    [SerializeField] private CombatProjectile projectilePrefab;
+    [SerializeField] private GameObject projectileVisualPrefab;
+    [SerializeField, Min(0.01f)] private float collisionRadius = 0.12f;
     [SerializeField, Min(0.1f)] private float projectileSpeed = 35f;
     [SerializeField, Min(0.1f)] private float maximumRange = 35f;
     [SerializeField] private LayerMask collisionLayers = ~0;
@@ -30,18 +31,13 @@ public sealed class ProjectileSkillActionDefinition : CombatSkillActionDefinitio
             return false;
         }
 
-        if (projectilePrefab == null || !projectilePrefab.gameObject.activeSelf || !projectilePrefab.enabled)
-        {
-            error = "Projectile action requires an active projectile prefab.";
-            return false;
-        }
-
         if (!TryResolveHitEffects(hitEffects, out List<ICombatSkillHitEffect> resolvedEffects, out error))
             return false;
 
         execution = new ProjectileSkillExecution(
             context,
-            projectilePrefab,
+            projectileVisualPrefab,
+            Mathf.Max(0.01f, collisionRadius),
             Mathf.Max(0.1f, projectileSpeed),
             Mathf.Max(0.1f, maximumRange),
             Mathf.Max(0.02f, firingInterval),
