@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 60e9588665ca569449040afa596142df, type: 3}
   m_Name: Aether Barrage
   m_EditorClassIdentifier: Assembly-CSharp::CombatSkillDefinition
-  action: {fileID: 0}
+  action: {fileID: 11400000, guid: 8c299e594ba116c40be625b940add8c5, type: 2}
   icon: {fileID: 0}
   description: 
   castTime: 1
