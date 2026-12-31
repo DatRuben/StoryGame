@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ee44a79cbbd64f644a12db28584303dc, type: 3}
+  m_Name: AetherBarrageAction
+  m_EditorClassIdentifier: Assembly-CSharp::ProjectileSkillActionDefinition
+  projectileVisualPrefab: {fileID: 1327117998552313531, guid: 00a578893eef597469701c4497704b18, type: 3}
+  collisionRadius: 0.12
+  projectileSpeed: 35
+  maximumRange: 35
+  collisionLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  repeatWhileHeld: 1
+  firingInterval: 0.125
+  hitEffects:
+  - {fileID: 11400000, guid: 73b58a44657de9c4b89ea88dba05881e, type: 2}

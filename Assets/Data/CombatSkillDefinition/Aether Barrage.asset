@@ -12,12 +12,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 60e9588665ca569449040afa596142df, type: 3}
   m_Name: Aether Barrage
   m_EditorClassIdentifier: Assembly-CSharp::CombatSkillDefinition
-  skillName: Aether Barrage
-  skillId: aether_barrage
   action: {fileID: 0}
+  icon: {fileID: 0}
+  description: 
   castTime: 1
   cooldown: 5
-  aetherCost: 50
+  aetherCost: 2
   originSource: 2
   characterActionPoint: 0
   customActionPointId: 
