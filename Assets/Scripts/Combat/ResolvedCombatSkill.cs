@@ -52,6 +52,8 @@ public sealed class ResolvedCombatSkill
         get;
     }
 
+    public bool IsChanneled { get; }
+
     internal ResolvedCombatSkill(
         CombatSkillDefinition definition)
     {
@@ -64,6 +66,8 @@ public sealed class ResolvedCombatSkill
         Action = definition != null
             ? definition.action
             : null;
+
+        IsChanneled = Action != null && Action.IsChanneled;
 
         CastTime = definition != null
             ? Mathf.Max(0f, definition.castTime)

@@ -45,7 +45,13 @@ public sealed class PlayerWeaponDeployment :
     public bool WeaponsDrawn =>
         loadoutDeployed;
 
-
+    public HeldItemGripContext GetGripContext(
+    InventoryItemInstance item)
+    {
+        return IsDeployed(item)
+            ? HeldItemGripContext.Ready
+            : HeldItemGripContext.Held;
+    }
 
     public bool TryGetPrimaryDeployedWeapon(
         out InventoryItemInstance weapon)
@@ -288,10 +294,30 @@ public sealed class PlayerWeaponDeployment :
         return DrawWeapons();
     }
 
+    public bool TryCycleActiveLoadout()
+    {
+        ResolveReferences();
+
+        if (weaponLoadout == null)
+            return false;
+
+        int nextLoadoutIndex = (weaponLoadout.ActiveWeaponSetIndex + 1) % PlayerWeaponLoadout.WeaponSetCount;
+
+        return SetActiveWeaponSet(nextLoadoutIndex);
+    }
+
     public bool SetActiveWeaponSet(
         int setIndex)
     {
         ResolveReferences();
+
+        CombatSkillController skillController = GetComponent<CombatSkillController>();
+
+        if (skillController == null || skillController.IsBusy)
+            return false;
+
+        if (gameplayState == null || !gameplayState.Allows(PlayerGameplayCapability.Combat | PlayerGameplayCapability.ItemHandling))
+            return false;
 
         if (weaponLoadout == null ||
             characterProfile == null ||
@@ -380,7 +406,7 @@ public sealed class PlayerWeaponDeployment :
             return false;
         }
 
-        if (!wasDeployed)
+        if (!wasDeployed || !weaponLoadout.ActiveWeaponSet.HasAnyWeapon)
         {
             loadoutDeployed = false;
             Changed?.Invoke();

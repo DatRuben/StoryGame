@@ -38,35 +38,8 @@ public sealed class HitscanSkillActionDefinition :
             return false;
         }
 
-        if (hitEffects == null || hitEffects.Count == 0)
-        {
-            error = "Hitscan action has no hit effects.";
+        if (!TryResolveHitEffects(hitEffects, out List<ICombatSkillHitEffect> resolvedEffects, out error))
             return false;
-        }
-
-        List<ICombatSkillHitEffect> resolvedEffects =
-            new List<ICombatSkillHitEffect>();
-
-        foreach (CombatSkillHitEffectDefinition effect in
-                 hitEffects)
-        {
-            if (effect == null)
-            {
-                error = "Hitscan action contains a missing effect.";
-                return false;
-            }
-
-            ICombatSkillHitEffect resolved =
-                effect.CreateRuntimeEffect();
-
-            if (resolved == null)
-            {
-                error = $"Could not resolve effect '{effect.name}'.";
-                return false;
-            }
-
-            resolvedEffects.Add(resolved);
-        }
 
         execution = new HitscanSkillExecution(
             context,

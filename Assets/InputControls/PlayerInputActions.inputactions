@@ -151,7 +151,7 @@
                     "initialStateCheck": false
                 },
                 {
-                    "name": "SwitchWeapon",
+                    "name": "SwitchLoadout",
                     "type": "Button",
                     "id": "9b47b038-974c-4f86-9b4f-c1100160d884",
                     "expectedControlType": "",
@@ -649,7 +649,7 @@
                     "interactions": "",
                     "processors": "",
                     "groups": "",
-                    "action": "SwitchWeapon",
+                    "action": "SwitchLoadout",
                     "isComposite": false,
                     "isPartOfComposite": false
                 },

@@ -16,7 +16,7 @@ public class PlayerInput : MonoBehaviour
 
     private Rigidbody rb;
 
-    private CharacterAnimationDriver animationDriver;//giving player the anim driver to speak to animator
+    private CharacterAnimationDriver animationDriver;
 
     [Header("Movement")]
     [SerializeField] private float groundAcceleration = 8f;
@@ -86,9 +86,6 @@ public class PlayerInput : MonoBehaviour
 
     [Header("Weapons")]
     [SerializeField]
-    private PlayerWeaponLoadout weaponLoadout;
-
-    [SerializeField]
     private PlayerWeaponDeployment weaponDeployment;
 
     [SerializeField]
@@ -138,11 +135,6 @@ public class PlayerInput : MonoBehaviour
 
         if (inputRouter == null)
             inputRouter = GetComponent<PlayerInputRouter>();
-        if (weaponLoadout == null)
-        {
-            weaponLoadout =
-                GetComponent<PlayerWeaponLoadout>();
-        }
 
         if (weaponDeployment == null)
         {
@@ -222,8 +214,7 @@ public class PlayerInput : MonoBehaviour
         inputRouter.SheatheUnsheatheAction.started +=
             ToggleWeaponSheathe;
 
-        inputRouter.SwitchWeaponAction.started +=
-            SwitchWeaponSet;
+        inputRouter.SwitchLoadoutAction.started += HandleSwitchLoadout;
     }
 
     private void OnDisable()
@@ -252,8 +243,7 @@ public class PlayerInput : MonoBehaviour
         inputRouter.SheatheUnsheatheAction.started -=
             ToggleWeaponSheathe;
 
-        inputRouter.SwitchWeaponAction.started -=
-            SwitchWeaponSet;
+        inputRouter.SwitchLoadoutAction.started -= HandleSwitchLoadout;
 
         move = null;
     }
@@ -1134,23 +1124,12 @@ public class PlayerInput : MonoBehaviour
         weaponDeployment.ToggleWeaponsDrawn();
     }
 
-    private void SwitchWeaponSet(
-        InputAction.CallbackContext context)
+    private void HandleSwitchLoadout(InputAction.CallbackContext context)
     {
-        if (weaponLoadout == null ||
-            weaponDeployment == null)
-        {
+        if (InventoryMenuController.IsInventoryOpen || weaponDeployment == null)
             return;
-        }
 
-        int nextWeaponSetIndex =
-            weaponLoadout.ActiveWeaponSetIndex == 0
-                ? 1
-                : 0;
-
-        weaponDeployment.SetActiveWeaponSet(
-            nextWeaponSetIndex
-        );
+        weaponDeployment.TryCycleActiveLoadout();
     }
 
     private void OnDrawGizmosSelected()

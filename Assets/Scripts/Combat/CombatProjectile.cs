@@ -1,62 +1,34 @@
+using System.Collections.Generic;
 using UnityEngine;
 
-[RequireComponent(typeof(Rigidbody))]
-[RequireComponent(typeof(CombatHitbox))]
-public sealed class CombatProjectile :
-    MonoBehaviour
+public sealed class CombatProjectile : MonoBehaviour
 {
-    private Rigidbody projectileBody;
-    private CombatHitbox hitbox;
+    [SerializeField, Min(0.01f)] private float collisionRadius = 0.12f;
 
-    private GameObject source;
+    private static readonly RaycastHit[] sweepBuffer = new RaycastHit[16];
+    private static readonly Collider[] overlapBuffer = new Collider[16];
+
+    private CombatSkillActionContext context;
+    private IReadOnlyList<ICombatSkillHitEffect> hitEffects;
 
     private float speed;
-    private float remainingLifetime;
+    private float maximumRange;
+    private float referenceRange;
+    private float distanceTravelled;
+    private int collisionLayers;
 
     private bool initialized;
 
-    private void Awake()
+    public void Initialize(CombatSkillActionContext context, IReadOnlyList<ICombatSkillHitEffect> hitEffects, float speed, float maximumRange, float referenceRange, int collisionLayers)
     {
-        projectileBody =
-            GetComponent<Rigidbody>();
+        this.context = context;
+        this.hitEffects = hitEffects;
+        this.speed = speed;
+        this.maximumRange = maximumRange;
+        this.referenceRange = referenceRange;
+        this.collisionLayers = collisionLayers;
 
-        hitbox =
-            GetComponent<CombatHitbox>();
-
-        projectileBody.useGravity = false;
-        projectileBody.isKinematic = true;
-    }
-
-    public void Initialize(
-        GameObject source,
-        float damage,
-        DamageType damageType,
-        float speed,
-        float lifetime)
-    {
-        this.source =
-            source;
-
-        this.speed =
-            Mathf.Max(
-                0f,
-                speed
-            );
-
-        remainingLifetime =
-            Mathf.Max(
-                0.01f,
-                lifetime
-            );
-
-        hitbox.Configure(
-            damage,
-            damageType,
-            source
-        );
-
-        hitbox.ActivateHitbox();
-
+        distanceTravelled = 0f;
         initialized = true;
     }
 
@@ -65,43 +37,134 @@ public sealed class CombatProjectile :
         if (!initialized)
             return;
 
-        projectileBody.MovePosition(
-            projectileBody.position +
-            transform.forward *
-            speed *
-            Time.fixedDeltaTime
-        );
-
-        remainingLifetime -=
-            Time.fixedDeltaTime;
-
-        if (remainingLifetime <= 0f)
+        if (context.Actor == null)
         {
-            Destroy(
-                gameObject
-            );
+            Expire();
+            return;
         }
+
+        float remainingRange = maximumRange - distanceTravelled;
+        float travelDistance = Mathf.Min(speed * Time.fixedDeltaTime, remainingRange);
+
+        if (travelDistance <= 0f)
+        {
+            Expire();
+            return;
+        }
+
+        Vector3 position = transform.position;
+        Vector3 direction = transform.forward;
+
+        if (TryGetOverlap(position, out CombatHurtbox overlappingTarget, out Vector3 overlapPoint))
+        {
+            Impact(overlappingTarget, overlapPoint, direction, distanceTravelled);
+            return;
+        }
+
+        if (TryGetSweep(position, direction, travelDistance, out RaycastHit hit, out CombatHurtbox target))
+        {
+            transform.position = position + direction * hit.distance;
+
+            Impact(target, hit.point, direction, distanceTravelled + hit.distance);
+            return;
+        }
+
+        transform.position = position + direction * travelDistance;
+        distanceTravelled += travelDistance;
+
+        if (distanceTravelled >= maximumRange)
+            Expire();
     }
 
-    private void OnTriggerEnter(
-        Collider other)
+    private bool TryGetOverlap(Vector3 position, out CombatHurtbox target, out Vector3 point)
     {
-        if (!initialized ||
-            other == null)
+        target = null;
+        point = position;
+
+        int count = Physics.OverlapSphereNonAlloc(position, collisionRadius, overlapBuffer, collisionLayers, QueryTriggerInteraction.Collide);
+
+        Collider[] candidates = overlapBuffer;
+
+        if (count == overlapBuffer.Length)
         {
-            return;
+            candidates = Physics.OverlapSphere(position, collisionRadius, collisionLayers, QueryTriggerInteraction.Collide);
+            count = candidates.Length;
         }
 
-        if (source != null &&
-            (other.gameObject == source ||
-             other.transform.IsChildOf(
-                 source.transform)))
+        float nearestDistance = float.PositiveInfinity;
+
+        for (int i = 0; i < count; i++)
         {
-            return;
+            Collider candidate = candidates[i];
+
+            if (!CombatSkillCollision.TryResolveImpact(context.Actor, candidate, out CombatHurtbox hurtbox))
+                continue;
+
+            Vector3 candidatePoint = candidate.ClosestPoint(position);
+            float distance = (candidatePoint - position).sqrMagnitude;
+
+            if (distance >= nearestDistance)
+                continue;
+
+            nearestDistance = distance;
+            target = hurtbox;
+            point = candidatePoint;
         }
 
-        Destroy(
-            gameObject
-        );
+        return nearestDistance < float.PositiveInfinity;
+    }
+
+    private bool TryGetSweep(Vector3 position, Vector3 direction, float travelDistance, out RaycastHit impact, out CombatHurtbox target)
+    {
+        impact = default;
+        target = null;
+
+        int count = Physics.SphereCastNonAlloc(position, collisionRadius, direction, sweepBuffer, travelDistance, collisionLayers, QueryTriggerInteraction.Collide);
+
+        RaycastHit[] candidates = sweepBuffer;
+
+        if (count == sweepBuffer.Length)
+        {
+            candidates = Physics.SphereCastAll(position, collisionRadius, direction, travelDistance, collisionLayers, QueryTriggerInteraction.Collide);
+            count = candidates.Length;
+        }
+
+        float nearestDistance = float.PositiveInfinity;
+
+        for (int i = 0; i < count; i++)
+        {
+            RaycastHit candidate = candidates[i];
+
+            if (candidate.distance >= nearestDistance)
+                continue;
+
+            if (!CombatSkillCollision.TryResolveImpact(context.Actor, candidate.collider, out CombatHurtbox hurtbox))
+                continue;
+
+            nearestDistance = candidate.distance;
+            impact = candidate;
+            target = hurtbox;
+        }
+
+        return nearestDistance < float.PositiveInfinity;
+    }
+
+    private void Impact(CombatHurtbox target, Vector3 point, Vector3 direction, float distance)
+    {
+        Expire();
+
+        if (target == null)
+            return;
+
+        CombatSkillHitContext hitContext = new CombatSkillHitContext(context, target, point, direction, distance, referenceRange);
+
+        foreach (ICombatSkillHitEffect effect in hitEffects)
+            effect.Apply(hitContext);
+    }
+
+    private void Expire()
+    {
+        initialized = false;
+        Destroy(gameObject);
     }
 }
