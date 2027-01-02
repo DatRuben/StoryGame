@@ -11,10 +11,11 @@ public sealed class ProjectileSkillExecution : CombatSkillExecution
     private readonly float firingInterval;
     private readonly int collisionLayers;
     private readonly IReadOnlyList<ICombatSkillHitEffect> effects;
+    private readonly float homingTurnSpeed;
 
     private float timeUntilNextShot;
 
-    public ProjectileSkillExecution(CombatSkillActionContext context, GameObject projectileVisualPrefab, float collisionRadius, float projectileSpeed, float maximumRange, float firingInterval, int collisionLayers, IReadOnlyList<ICombatSkillHitEffect> effects)
+    public ProjectileSkillExecution(CombatSkillActionContext context, GameObject projectileVisualPrefab, float collisionRadius, float projectileSpeed, float maximumRange, float firingInterval, int collisionLayers, float homingTurnSpeed, IReadOnlyList<ICombatSkillHitEffect> effects)
     {
         this.context = context;
         this.projectileVisualPrefab = projectileVisualPrefab;
@@ -24,6 +25,7 @@ public sealed class ProjectileSkillExecution : CombatSkillExecution
         this.firingInterval = firingInterval;
         this.collisionLayers = collisionLayers;
         this.effects = effects;
+        this.homingTurnSpeed = homingTurnSpeed;
     }
 
     public override bool TryBegin(out string error)
@@ -92,13 +94,28 @@ public sealed class ProjectileSkillExecution : CombatSkillExecution
 
     private void Fire(Pose pose, float effectiveRange)
     {
+        CombatHurtbox target = null;
+
+        if (homingTurnSpeed > 0f)
+        {
+            EntityAffiliation affiliation = context.Actor.GetComponentInParent<EntityAffiliation>();
+
+            if (CombatTargetResolver.TryFindNearestHostile(affiliation, pose.position, effectiveRange, collisionLayers, out target, out Vector3 targetPoint))
+            {
+                Vector3 direction = targetPoint - pose.position;
+
+                if (direction.sqrMagnitude > 0.0001f)
+                    pose.rotation = Quaternion.LookRotation(direction);
+            }
+        }
+
         GameObject projectileObject = new GameObject($"{context.Skill.SkillName} Projectile");
 
         projectileObject.transform.SetPositionAndRotation(pose.position, pose.rotation);
 
         CombatProjectile projectile = projectileObject.AddComponent<CombatProjectile>();
 
-        projectile.Initialize(context, effects, projectileSpeed, effectiveRange, maximumRange, collisionLayers, collisionRadius);
+        projectile.Initialize(context, effects, projectileSpeed, effectiveRange, maximumRange, collisionLayers, collisionRadius, target, homingTurnSpeed);
 
         if (projectileVisualPrefab != null)
         {

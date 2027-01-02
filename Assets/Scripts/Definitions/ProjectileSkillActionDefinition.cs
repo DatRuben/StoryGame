@@ -11,6 +11,9 @@ public sealed class ProjectileSkillActionDefinition : CombatSkillActionDefinitio
     [SerializeField, Min(0.1f)] private float maximumRange = 35f;
     [SerializeField] private LayerMask collisionLayers = ~0;
 
+    [Header("Homing")]
+    [SerializeField, Min(0f)] private float homingTurnSpeed;
+
     [Header("Firing")]
     [SerializeField] private bool repeatWhileHeld;
     [SerializeField, Min(0.02f)] private float firingInterval = 0.125f;
@@ -42,6 +45,7 @@ public sealed class ProjectileSkillActionDefinition : CombatSkillActionDefinitio
             Mathf.Max(0.1f, maximumRange),
             Mathf.Max(0.02f, firingInterval),
             collisionLayers.value,
+            Mathf.Max(0f, homingTurnSpeed),
             resolvedEffects
         );
 

@@ -16,10 +16,14 @@ public sealed class CombatProjectile : MonoBehaviour
     private float referenceRange;
     private float distanceTravelled;
     private int collisionLayers;
+    private EntityAffiliation sourceAffiliation;
+    private CombatHurtbox homingTarget;
+    private float homingTurnSpeed;
 
     private bool initialized;
 
-    public void Initialize(CombatSkillActionContext context, IReadOnlyList<ICombatSkillHitEffect> hitEffects, float speed, float maximumRange, float referenceRange, int collisionLayers, float collisionRadius)
+    public void Initialize(CombatSkillActionContext context, IReadOnlyList<ICombatSkillHitEffect> hitEffects, float speed, float maximumRange, float referenceRange, int collisionLayers, 
+        float collisionRadius, CombatHurtbox homingTarget, float homingTurnSpeed)
     {
         this.context = context;
         this.hitEffects = hitEffects;
@@ -28,6 +32,12 @@ public sealed class CombatProjectile : MonoBehaviour
         this.referenceRange = referenceRange;
         this.collisionLayers = collisionLayers;
         this.collisionRadius = collisionRadius;
+        this.homingTarget = homingTarget;
+        this.homingTurnSpeed = homingTurnSpeed;
+
+        sourceAffiliation = homingTarget != null
+            ? context.Actor.GetComponentInParent<EntityAffiliation>()
+            : null;
 
         distanceTravelled = 0f;
         initialized = true;
@@ -54,6 +64,18 @@ public sealed class CombatProjectile : MonoBehaviour
         }
 
         Vector3 position = transform.position;
+
+        if (homingTarget != null && CombatTargetResolver.TryGetTargetPoint(sourceAffiliation, homingTarget, out Vector3 targetPoint))
+        {
+            Vector3 targetDirection = targetPoint - position;
+
+            if (targetDirection.sqrMagnitude > 0.0001f)
+            {
+                Quaternion targetRotation = Quaternion.LookRotation(targetDirection);
+                transform.rotation = Quaternion.RotateTowards(transform.rotation, targetRotation, homingTurnSpeed * Time.fixedDeltaTime);
+            }
+        }
+
         Vector3 direction = transform.forward;
 
         if (TryGetOverlap(position, out CombatHurtbox overlappingTarget, out Vector3 overlapPoint))
